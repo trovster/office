@@ -1,0 +1,42 @@
+import * as THREE from 'three';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+
+/** 14-inch 2021 M1 Pro, 312.6 × 221.2 mm. Local frame matches the original
+ * stand: keyboard in XZ, front+Z, base centeredY0; lid opens about the rear. */
+function roundedPanel(w:number,h:number,t:number,r:number){
+ const bevel=Math.min(.00025,t*.18),a=w/2-bevel,b=h/2-bevel,rr=r-bevel,s=new THREE.Shape();s.moveTo(-a+rr,-b);s.lineTo(a-rr,-b);s.quadraticCurveTo(a,-b,a,-b+rr);s.lineTo(a,b-rr);s.quadraticCurveTo(a,b,a-rr,b);s.lineTo(-a+rr,b);s.quadraticCurveTo(-a,b,-a,b-rr);s.lineTo(-a,-b+rr);s.quadraticCurveTo(-a,-b,-a+rr,-b);s.closePath();const depth=t-2*bevel,g=new THREE.ExtrudeGeometry(s,{depth,bevelEnabled:true,bevelSize:bevel,bevelThickness:bevel,bevelSegments:3,curveSegments:20});g.translate(0,0,-depth/2);return g;
+}
+
+function appleMark(scale:number){const s=new THREE.Shape();s.moveTo(0,-.43);s.bezierCurveTo(-.15,-.53,-.26,-.44,-.37,-.23);s.bezierCurveTo(-.57,.10,-.48,.44,-.27,.44);s.bezierCurveTo(-.14,.44,-.07,.38,0,.38);s.bezierCurveTo(.10,.38,.18,.46,.31,.42);s.bezierCurveTo(.37,.40,.42,.36,.45,.30);s.bezierCurveTo(.23,.22,.23,.04,.47,-.04);s.bezierCurveTo(.41,-.18,.34,-.39,.23,-.45);s.bezierCurveTo(.12,-.51,.06,-.42,0,-.43);s.closePath();const leaf=new THREE.Shape();leaf.moveTo(-.01,.49);leaf.bezierCurveTo(.00,.63,.12,.72,.25,.72);leaf.bezierCurveTo(.24,.59,.13,.48,-.01,.49);const g=new THREE.ShapeGeometry([s,leaf],24);g.scale(scale,scale,scale);return g;}
+
+export function createMacBookPro():THREE.Group {
+ const root=new THREE.Group();root.name='MacBook Pro 14-inch detailed model';
+ const metal=new THREE.MeshStandardMaterial({color:'#9da1a6',roughness:.34,metalness:.78}),edge=new THREE.MeshStandardMaterial({color:'#c4c7ca',roughness:.3,metalness:.8}),black=new THREE.MeshStandardMaterial({color:'#101113',roughness:.66}),keyMat=new THREE.MeshStandardMaterial({color:'#111214',roughness:.6}),rubber=new THREE.MeshStandardMaterial({color:'#222426',roughness:.9});
+ function add(g:THREE.BufferGeometry,m:THREE.Material,name:string,p:[number,number,number],parent=root){const o=new THREE.Mesh(g,m);o.name=name;o.position.set(...p);o.castShadow=o.receiveShadow=true;parent.add(o);return o;}
+ const box=(s:[number,number,number],r:number,m:THREE.Material,name:string,p:[number,number,number],parent=root)=>add(new RoundedBoxGeometry(...s,4,Math.min(r,...s.map(v=>v*.45))),m,name,p,parent);
+ box([.3126,.0098,.2212],.0057,metal,'MacBook unibody lower shell',[0,-.0016,0]);
+ box([.3122,.0013,.2208],.005,edge,'MacBook milled top deck',[0,.00385,0]);
+ box([.309,.00045,.218],.004,new THREE.MeshStandardMaterial({color:'#70767b',roughness:.6,metalness:.5}),'MacBook bottom panel seam',[0,-.00672,0]);
+ // Narrow latch scallop cut into the center of the front edge.
+ box([.054,.0018,.0024],.0008,new THREE.MeshStandardMaterial({color:'#737a80',roughness:.45,metalness:.6}),'MacBook front lid opening recess',[0,.0032,.1102]);
+ for(const x of[-.127,.127])for(const z of[-.082,.082]){const foot=add(new THREE.CylinderGeometry(.0105,.011,.0012,40),rubber,'MacBook rubber foot',[x,-.0064,z]);foot.rotation.x=0;}
+ box([.253,.0007,.1015],.003,black,'MacBook black keyboard well',[0,.0043,-.033]);
+ const rows=[['esc','F1','F2','F3','F4','F5','F6','F7','F8','F9','F10','F11','F12',''],['`','1','2','3','4','5','6','7','8','9','0','−','=','⌫'],['tab','Q','W','E','R','T','Y','U','I','O','P','[',']','\\'],['caps','A','S','D','F','G','H','J','K','L',';','’','return'],['shift','Z','X','C','V','B','N','M',',','.','/','shift','↑'],['fn','ctrl','opt','⌘','','⌘','opt','←','↓','→']];
+ const units=[[1.2,1,1,1,1,1,1,1,1,1,1,1,1,1.2],[1,1,1,1,1,1,1,1,1,1,1,1,1,1.6],[1.4,1,1,1,1,1,1,1,1,1,1,1,1,1.2],[1.65,1,1,1,1,1,1,1,1,1,1,1,1.95],[2.05,1,1,1,1,1,1,1,1,1,1,1.55,1],[1,1,1,1.25,5.8,1.25,1,1,1,1]];
+ const c=document.createElement('canvas');c.width=2048;c.height=512;const ctx=c.getContext('2d')!;ctx.fillStyle='#e6e6e4';ctx.textAlign='center';ctx.textBaseline='middle';ctx.font='25px Arial';const atlas=new THREE.CanvasTexture(c);atlas.colorSpace=THREE.SRGBColorSpace;atlas.anisotropy=8;const ink=new THREE.MeshBasicMaterial({map:atlas,transparent:true,alphaTest:.04,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1});let n=0;
+ rows.forEach((row,r)=>{const unit=.247/units[r].reduce((a,b)=>a+b,0);let x=-.1235;row.forEach((label,i)=>{const w=units[r][i]*unit,xx=x+w/2,z=-.0755+r*.0163,d=.0138;box([w-.002,.00135,d],.0014,keyMat,'MacBook '+(label||'space/Touch ID')+' key',[xx,.0049,z]);ctx.fillText(label,(n%16)*128+64,Math.floor(n/16)*80+40);const g=new THREE.PlaneGeometry(Math.min(w-.003,.014),.008);g.rotateX(-Math.PI/2);const uv=g.getAttribute('uv');for(let j=0;j<uv.count;j++)uv.setXY(j,((n%16)+uv.getX(j))/16,1-(Math.floor(n/16)*80+(1-uv.getY(j))*80)/512);add(g,ink,'MacBook key legend',[xx,.00566,z]);if(r===0&&i===13){const ring=add(new THREE.TorusGeometry(.0052,.00035,6,32),new THREE.MeshStandardMaterial({color:'#33383b',roughness:.45,metalness:.4}),'MacBook Touch ID ring',[xx,.0057,z]);ring.rotation.x=-Math.PI/2;}x+=w;n++;});});atlas.needsUpdate=true;
+ for(const side of[-1,1]){const dots:number[]=[];for(let row=0;row<41;row++)for(let col=0;col<8;col++)dots.push(side*(.1345+col*.0016),.00465,-.077+row*.0023);const geom=new THREE.BufferGeometry();geom.setAttribute('position',new THREE.Float32BufferAttribute(dots,3));const speakers=new THREE.Points(geom,new THREE.PointsMaterial({color:'#202326',size:.0006,sizeAttenuation:true}));speakers.name='MacBook perforated speaker grille';root.add(speakers);}
+ box([.119,.00055,.073],.0032,new THREE.MeshStandardMaterial({color:'#8e9398',roughness:.3,metalness:.65}),'MacBook Force Touch trackpad inset',[0,.00475,.063]);
+ // The actual hinge, side vents and recognizable left/right port arrangement.
+ const hinge=add(new THREE.CylinderGeometry(.0034,.0034,.260,32),black,'MacBook rear hinge',[0,.0033,-.104]);hinge.rotation.z=Math.PI/2;
+ for(const side of[-1,1]){box([.001,.0028,.052],.0007,black,'MacBook cooling side vent',[side*.1558,-.0037,.044]);const ports=side<0?[[-.073,.017],[-.050,.010],[-.029,.010]]:[[-.070,.015],[-.039,.010],[.000,.027]];for(const[z,w]of ports){const rim=box([.001,.0033,w],.001,edge,'MacBook port machined rim',[side*.1564,.0001,z]);box([.0011,.0022,w-.0017],.00065,black,'MacBook recessed side port',[side*.1568,.0001,z]);}if(side<0){const jack=add(new THREE.CylinderGeometry(.0018,.0018,.0014,24),black,'MacBook headphone jack',[side*.1567,.0001,-.010]);jack.rotation.z=Math.PI/2;}}
+ const lid=new THREE.Group();lid.name='MacBook display hinge assembly';lid.position.set(0,.004,-.104);lid.rotation.x=-.529;root.add(lid);
+ add(roundedPanel(.3126,.2035,.0028,.006),metal,'MacBook rounded aluminium display lid',[0,.100,-.001],lid);
+ add(roundedPanel(.309,.200,.0008,.005),black,'MacBook black display surround',[0,.100,.00055],lid);
+ const display=new THREE.MeshPhysicalMaterial({name:'MacBook reflective black display',color:'#050608',roughness:.18,metalness:0,clearcoat:1,clearcoatRoughness:.1,specularIntensity:.65,envMapIntensity:1.2});
+ const screenShape=new THREE.Shape();const w=.302,h=.190,r=.0045;screenShape.moveTo(-w/2+r,-h/2);screenShape.lineTo(w/2-r,-h/2);screenShape.quadraticCurveTo(w/2,-h/2,w/2,-h/2+r);screenShape.lineTo(w/2,h/2-r);screenShape.quadraticCurveTo(w/2,h/2,w/2-r,h/2);screenShape.lineTo(.018,h/2);screenShape.lineTo(.018,h/2-.006);screenShape.quadraticCurveTo(.018,h/2-.0078,.016,h/2-.0078);screenShape.lineTo(-.016,h/2-.0078);screenShape.quadraticCurveTo(-.018,h/2-.0078,-.018,h/2-.006);screenShape.lineTo(-.018,h/2);screenShape.lineTo(-w/2+r,h/2);screenShape.quadraticCurveTo(-w/2,h/2,-w/2,h/2-r);screenShape.lineTo(-w/2,-h/2+r);screenShape.quadraticCurveTo(-w/2,-h/2,-w/2+r,-h/2);screenShape.closePath();
+ add(new THREE.ShapeGeometry(screenShape,32),display,'MacBook black notched reflective display',[0,.101,.00105],lid);
+ const camera=add(new THREE.SphereGeometry(.0009,16,10),new THREE.MeshPhysicalMaterial({color:'#12202b',roughness:.12,metalness:.3,clearcoat:1}),'MacBook FaceTime camera',[0,.193,.0014],lid);camera.scale.z=.25;
+ const logo=add(appleMark(.030),new THREE.MeshPhysicalMaterial({color:'#30373b',roughness:.18,metalness:.85,clearcoat:.3}),'MacBook polished Apple lid mark',[0,.100,-.00245],lid);logo.rotation.y=Math.PI;
+ root.userData.model={manufacturer:'Apple',model:'MacBook Pro 14-inch (2021)',closedDimensions:[.3126,.0155,.2212],lidRotation:-.529};root.userData.knolling={rotation:[0,0,0]};return root;
+}

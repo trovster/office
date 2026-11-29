@@ -1,0 +1,35 @@
+{
+  "name": "office",
+  "version": "1.0.0",
+  "private": true,
+  "description": "My Office \u2014 an interactive Three.js reconstruction of Trevor Morris\u2019s home office.",
+  "type": "module",
+  "author": {
+    "name": "Trevor Morris",
+    "url": "https://www.trovster.com"
+  },
+  "license": "MIT",
+  "homepage": "https://office.trovster.com",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/trovster/office.git"
+  },
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "npm run audit && tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "check": "tsc --noEmit",
+    "audit": "node tools/audit-public.mjs"
+  },
+  "dependencies": {
+    "three": "0.186.0"
+  },
+  "devDependencies": {
+    "@types/three": "0.186.0",
+    "typescript": "7.0.2",
+    "vite": "8.3.5"
+  }
+}

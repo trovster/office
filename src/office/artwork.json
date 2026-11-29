@@ -1,0 +1,132 @@
+[
+  {
+    "name": "nolan",
+    "center": [
+      -1.055,
+      1.696,
+      0.4857
+    ],
+    "width": 0.4799,
+    "height": 0.5846
+  },
+  {
+    "name": "hitchcock",
+    "center": [
+      -1.055,
+      1.6912,
+      -0.1795
+    ],
+    "width": 0.4784,
+    "height": 0.5813
+  },
+  {
+    "name": "totoro",
+    "center": [
+      -1.055,
+      1.689,
+      -0.7793
+    ],
+    "width": 0.3323,
+    "height": 0.5775
+  },
+  {
+    "name": "spirited-away",
+    "center": [
+      -1.055,
+      1.6827,
+      -1.3132
+    ],
+    "width": 0.3273,
+    "height": 0.5493
+  },
+  {
+    "name": "marvel-comics",
+    "center": [
+      0.6488,
+      1.672,
+      1.612
+    ],
+    "width": 0.612,
+    "height": 0.9252
+  },
+  {
+    "name": "nofx",
+    "center": [
+      1.052,
+      2.1436,
+      -1.3202
+    ],
+    "width": 0.3215,
+    "height": 0.3011
+  },
+  {
+    "name": "rancid",
+    "center": [
+      1.052,
+      2.1301,
+      -0.9436
+    ],
+    "width": 0.3089,
+    "height": 0.2976
+  },
+  {
+    "name": "green-day",
+    "center": [
+      1.052,
+      2.1479,
+      -0.5538
+    ],
+    "width": 0.3202,
+    "height": 0.3063
+  },
+  {
+    "name": "yellowcard",
+    "center": [
+      1.052,
+      2.1467,
+      -0.1343
+    ],
+    "width": 0.3116,
+    "height": 0.2983
+  },
+  {
+    "name": "less-than-jake",
+    "center": [
+      1.052,
+      1.6804,
+      -1.3319
+    ],
+    "width": 0.3354,
+    "height": 0.3136
+  },
+  {
+    "name": "reel-big-fish",
+    "center": [
+      1.052,
+      1.6816,
+      -0.9407
+    ],
+    "width": 0.3153,
+    "height": 0.3041
+  },
+  {
+    "name": "fall-out-boy",
+    "center": [
+      1.052,
+      1.6863,
+      -0.5354
+    ],
+    "width": 0.3014,
+    "height": 0.2964
+  },
+  {
+    "name": "starting-line",
+    "center": [
+      1.052,
+      1.6883,
+      -0.1316
+    ],
+    "width": 0.3151,
+    "height": 0.3058
+  }
+]

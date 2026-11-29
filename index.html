@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#121314" />
+    <meta name="color-scheme" content="dark" />
+    <meta name="application-name" content="My Office" />
+    <meta name="robots" content="index, follow" />
+    <link rel="canonical" href="https://office.trovster.com/" />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://office.trovster.com/" />
+    <meta property="og:site_name" content="My Office" />
+    <meta property="og:title" content="My Office" />
+    <meta property="og:description" content="Explore my office in 3D, discover the gear I use, and lay out every object in a knolling view." />
+    <meta property="og:locale" content="en_GB" />
+    <meta property="og:image" content="https://office.trovster.com/og-image.png" />
+    <meta property="og:image:type" content="image/png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="My Office — the room’s furniture, gear and collectibles laid out in a knolling view." />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content="https://office.trovster.com/og-image.png" />
+    <meta name="twitter:image:alt" content="My Office — the room’s furniture, gear and collectibles laid out in a knolling view." />
+    <meta name="twitter:title" content="My Office" />
+    <meta name="twitter:description" content="Explore my office in 3D, discover the gear I use, and lay out every object in a knolling view." />
+    <meta name="description" content="Explore My Office in 3D. Take a look around the room, discover the gear, or lay out every object in a knolling view." />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <title>My Office</title>
+  </head>
+  <body>
+    <main id="stage" aria-label="My Office 3D viewer">
+      <canvas id="room-canvas" tabindex="0" aria-label="Interactive office. Drag to orbit, scroll to zoom, and select an object to inspect it. Home resets the view."></canvas>
+      <div id="knolling" hidden></div>
+      <div id="hover-label" class="hover-label" role="tooltip" hidden></div>
+    </main>
+    <header class="topbar">
+      <a class="brand" href="/" aria-label="My Office home"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m12 2 9 5v10l-9 5-9-5V7l9-5Z"/><path d="m3 7 9 5 9-5M12 12v10M7.5 4.5l9 5v5"/></svg><span>My Office</span></a>
+      <nav class="segments main-nav" aria-label="View">
+        <button data-view="room" aria-pressed="true">Room</button>
+        <button data-view="wireframe" aria-pressed="false">Wireframe</button>
+        <button data-view="knolling" aria-pressed="false">Knolling</button>
+        <button data-view="gear" aria-pressed="false">My Gear</button>
+      </nav>
+      <div class="top-actions">
+        <button id="labels-toggle" class="pill" aria-pressed="true" title="Show object labels"><svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M3 5.5v9h14v-9H3Z"/><path d="M6 9h8M6 12h5"/></svg><span>Labels</span></button>
+        <button id="settings-toggle" class="icon-button" aria-label="Open settings" aria-expanded="false" aria-controls="settings"><svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M4 3v14M10 3v14M16 3v14"/><path d="M1.5 6h5M7.5 13h5M13.5 8h5"/></svg></button>
+      </div>
+    </header>
+    <nav id="room-camera-nav" class="view-subnav room-camera-nav" aria-label="Camera view">
+      <button type="button" data-camera="default" aria-pressed="true">Default</button>
+      <button type="button" data-camera="top" aria-pressed="false">Top</button>
+      <button type="button" data-camera="north" aria-pressed="false">North</button>
+      <button type="button" data-camera="east" aria-pressed="false">East</button>
+      <button type="button" data-camera="south" aria-pressed="false">South</button>
+      <button type="button" data-camera="west" aria-pressed="false">West</button>
+    </nav>
+    <section id="settings" class="popover" role="dialog" aria-labelledby="settings-title" hidden>
+      <div class="panel-heading"><h2 id="settings-title">Settings</h2><button id="settings-close" class="icon-button small" aria-label="Close settings">×</button></div>
+      <div class="setting-row"><label for="sunlight">Sunlight</label><button id="sunlight" class="switch" role="switch" aria-checked="true" aria-label="Sunlight"></button></div>
+      <label class="range-label" for="azimuth"><span>Direction</span><output id="azimuth-value">14°</output></label>
+      <input id="azimuth" type="range" min="0" max="360" step="1" value="14" />
+      <label class="range-label" for="elevation"><span>Height</span><output id="elevation-value">11°</output></label>
+      <input id="elevation" type="range" min="1" max="80" step="1" value="11" />
+      <div class="setting-divider"></div>
+      <label class="field-label" for="backdrop">Outside the window</label>
+      <select id="backdrop"><option value="reality">Reality</option><option value="garden">Garden</option><option value="countryside">Countryside</option><option value="sky">Sky</option></select>
+    </section>
+    <section id="gear" class="gear-view" aria-labelledby="gear-title" hidden>
+      <div class="gear-heading"><h1 id="gear-title">My Gear</h1></div>
+      <div id="gear-grid" class="gear-grid"></div>
+    </section>
+    <aside id="item-detail" class="item-detail" aria-labelledby="item-title" hidden>
+      <div class="item-copy" aria-live="polite"><h2 id="item-title"></h2><a id="item-link" target="_blank" rel="noopener noreferrer" hidden>View details ↗</a></div>
+      <button id="item-close" class="icon-button small" aria-label="Close object details">×</button>
+      <div id="item-light-control" class="setting-row item-light-control" hidden><label for="item-light">Light</label><button id="item-light" class="switch" role="switch" aria-checked="false" aria-label="Light"></button></div>
+    </aside>
+    <footer id="room-footer" class="room-footer"><span id="hint">Drag to orbit · Scroll to zoom · Click to explore</span><button id="reset-view" class="pill" title="Reset view (Home)"><svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M3 9a7 7 0 1 1 1.8 5.7M3 4v5h5"/></svg><span>Reset view</span></button></footer>
+    <div id="loading" class="loading" role="status"><span class="loading-spinner"></span><span id="loading-message">Opening the office…</span></div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

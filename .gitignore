@@ -1,0 +1,16 @@
+node_modules/
+dist/
+coverage/
+.DS_Store
+*.log
+*.tsbuildinfo
+.env*
+__pycache__/
+*.pyc
+
+# Private capture sources, original photos, LiDAR, depth, camera poses and exports.
+/data/
+/local-source/
+/.agents/
+/.codex/
+/.aws/

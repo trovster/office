@@ -30,7 +30,9 @@ export function showLayout(host: HTMLElement, items: RoomItem[], onSelect: (item
   const header = document.createElement('header'); header.className = 'layout-heading';
   const title = document.createElement('h1'); title.id = 'layout-title'; title.textContent = 'Layout';
   const subtitle = document.createElement('p');
-  subtitle.textContent = `${m.width.toFixed(2)} × ${m.depth.toFixed(2)} m overall · Approx. ${m.area.toFixed(1)} m² / ${Math.round(m.squareFeet)} sq ft`;
+  const area = document.createElement('span'); area.className = 'layout-area';
+  area.textContent = `Approx. ${m.area.toFixed(1)} m² / ${Math.round(m.squareFeet)} sq ft`;
+  subtitle.append(`${m.width.toFixed(2)} × ${m.depth.toFixed(2)} m overall`, area);
   header.append(title, subtitle);
   const content = document.createElement('div'); content.className = 'layout-content';
   const svg = svgElement('svg', { viewBox: `${m.minX - .55} ${m.minZ - .55} ${m.width + 1.1} ${m.depth + 1.1}`, role: 'img', 'aria-label': `Office floor plan, ${m.width.toFixed(2)} by ${m.depth.toFixed(2)} metres, ${Math.round(m.squareFeet)} square feet` });
@@ -63,11 +65,13 @@ export function showLayout(host: HTMLElement, items: RoomItem[], onSelect: (item
   svg.append(svgElement('text', { x: (m.minX + m.maxX) / 2, y: m.minZ - .34, class: 'layout-measurement' }, `${m.width.toFixed(2)} m`));
   svg.append(svgElement('text', { x: m.maxX + .38, y: (m.minZ + m.maxZ) / 2, transform: `rotate(90 ${m.maxX + .38} ${(m.minZ + m.maxZ) / 2})`, class: 'layout-measurement' }, `${m.depth.toFixed(2)} m`));
   const legend = document.createElement('aside'); legend.className = 'layout-legend';
-  const key = document.createElement('p'); key.innerHTML = '<span class="window-key">Blue: Window</span><br><span class="door-key">Orange: Door</span>';
-  const list = document.createElement('ol');
+  const list = document.createElement('ol'); list.setAttribute('role', 'list');
   furniture.forEach(({ item, name }) => {
     const entry = document.createElement('li'), button = document.createElement('button');
     button.textContent = name; button.addEventListener('click', () => onSelect(item)); entry.append(button); list.append(entry);
   });
-  legend.append(key, list); content.append(svg, legend); host.replaceChildren(header, content);
+  const key = document.createElement('li'); key.className = 'layout-opening-key';
+  key.innerHTML = '<span><span class="door-key">Door</span> / <span class="window-key">Window</span></span>';
+  list.append(key);
+  legend.append(list); content.append(svg, legend); host.replaceChildren(header, content);
 }

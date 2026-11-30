@@ -22,6 +22,8 @@ const knollingHost = element<HTMLElement>('knolling');
 const gearHost = element<HTMLElement>('gear');
 const settings = element<HTMLElement>('settings');
 const settingsButton = element<HTMLButtonElement>('settings-toggle');
+const colophon = element<HTMLDialogElement>('colophon');
+const colophonButton = element<HTMLButtonElement>('colophon-toggle');
 const labelsButton = element<HTMLButtonElement>('labels-toggle');
 const detail = element<HTMLElement>('item-detail');
 const loading = element<HTMLElement>('loading');
@@ -295,10 +297,25 @@ document.querySelector<HTMLAnchorElement>('.brand')!.addEventListener('click', e
 labelsButton.addEventListener('click', () => { labelsOn = !labelsOn; labelsButton.setAttribute('aria-pressed', String(labelsOn)); labels?.setLabels(labelsOn); setKnollingLabels(labelsOn); });
 settingsButton.addEventListener('click', () => { const open = settings.hidden; settings.hidden = !open; settingsButton.setAttribute('aria-expanded', String(open)); });
 element<HTMLButtonElement>('settings-close').addEventListener('click', closeSettings);
+colophonButton.addEventListener('click', () => {
+  closeSettings(); labels?.hide();
+  colophon.showModal(); colophonButton.setAttribute('aria-expanded', 'true');
+});
+element<HTMLButtonElement>('colophon-close').addEventListener('click', () => colophon.close());
+colophon.addEventListener('close', () => {
+  colophonButton.setAttribute('aria-expanded', 'false');
+  colophonButton.focus({ preventScroll: true });
+});
+colophon.addEventListener('click', event => {
+  if (event.target !== colophon) return;
+  const bounds = colophon.getBoundingClientRect();
+  if (event.clientX < bounds.left || event.clientX > bounds.right || event.clientY < bounds.top || event.clientY > bounds.bottom) colophon.close();
+});
 element<HTMLButtonElement>('item-close').addEventListener('click', () => { detail.hidden = true; });
 element<HTMLButtonElement>('reset-view').addEventListener('click', () => home());
 document.addEventListener('pointerdown', event => { if (!settings.hidden && !settings.contains(event.target as Node) && !settingsButton.contains(event.target as Node)) closeSettings(); });
 document.addEventListener('keydown', event => {
+  if (colophon.open) return;
   if (event.key === 'Escape') {
     if (!settings.hidden) { closeSettings(); settingsButton.focus(); }
     else if (!detail.hidden) detail.hidden = true;

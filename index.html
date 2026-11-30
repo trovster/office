@@ -45,6 +45,7 @@
       <div class="top-actions">
         <button id="labels-toggle" class="pill" aria-pressed="true" title="Show object labels"><svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M3 5.5v9h14v-9H3Z"/><path d="M6 9h8M6 12h5"/></svg><span>Labels</span></button>
         <button id="settings-toggle" class="icon-button" aria-label="Open settings" aria-expanded="false" aria-controls="settings"><svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M4 3v14M10 3v14M16 3v14"/><path d="M1.5 6h5M7.5 13h5M13.5 8h5"/></svg></button>
+        <button id="colophon-toggle" class="icon-button" aria-label="Open colophon" aria-haspopup="dialog" aria-expanded="false" aria-controls="colophon"><svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><circle cx="10" cy="10" r="7.5"/><path d="M10 9v5M10 6h.01"/></svg></button>
       </div>
     </header>
     <nav id="room-camera-nav" class="view-subnav room-camera-nav" aria-label="Camera view">
@@ -66,6 +67,18 @@
       <label class="field-label" for="backdrop">Outside the window</label>
       <select id="backdrop"><option value="reality">Reality</option><option value="garden">Garden</option><option value="countryside">Countryside</option><option value="sky">Sky</option></select>
     </section>
+    <dialog id="colophon" class="popover colophon" aria-modal="true" aria-labelledby="colophon-title">
+      <div class="panel-heading"><h2 id="colophon-title">Colophon</h2><button id="colophon-close" class="icon-button small" aria-label="Close colophon" autofocus>×</button></div>
+      <div class="colophon-copy">
+        <p>An interactive reconstruction of <a href="https://www.trovster.com" target="_blank">Trevor Morris’s</a> home office.</p>
+        <h3>How it’s built</h3>
+        <p>The projected started with an iPhone app, capturing high-resolution photographs and LiDAR measurements, then rebuilt as editable 3D geometry and refined. Furniture, gear and small details are individually modelled in code.</p>
+        <p>Built with <a href="https://threejs.org" target="_blank">Three.js</a>, TypeScript and Vite, and served as a static site on GitHub Pages.</p>
+        <p>The interface is inspired by my <a href="https://floorplan.trovster.com" target="_blank">Floorplan</a> project, which draws my entire house.</p>
+        <h3>Acknowledgements</h3>
+        <p>This project started from <a href="https://wesbos.com/3d-model-anything" target="_blank">Wes Bos’s 3D Model Anything</a>. Thanks to Wes for sharing the capture app, reconstruction workflow and code that made it possible.</p>
+      </div>
+    </dialog>
     <section id="gear" class="gear-view" aria-labelledby="gear-title" hidden>
       <div class="gear-heading"><h1 id="gear-title">My Gear</h1></div>
       <div id="gear-grid" class="gear-grid"></div>

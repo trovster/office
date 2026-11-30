@@ -16,9 +16,9 @@ function rounded(size:[number,number,number],p:[number,number,number],r:number,m
 export async function buildShell(){
  const cream=mat('#dedbd2',.91),white=mat('#efefea',.48),oak=mat('#fff5dd',.62),black=mat('#151717',.86),rubber=mat('#25292a',.95),chrome=mat('#a8aeb1',.22,.9);
  const [oakMap,oakNor,carpetMap,carpetNor,realityLU,realityLL,realityRU,realityRL]=await Promise.all([
- texture('/textures/oak_diff.jpg',[1.8,.45]),texture('/textures/oak_nor.jpg',[1.8,.45],false),
- texture('/textures/carpet_diff.jpg',[1.9,1.9]),texture('/textures/carpet_nor.jpg',[1.9,1.9],false),
- texture('/office/window/reality-left-upper.jpg'),texture('/office/window/reality-left-lower.jpg'),texture('/office/window/reality-right-upper.jpg'),texture('/office/window/reality-right-lower.jpg')]);
+ texture('/textures/oak_diff.webp',[1.8,.45]),texture('/textures/oak_nor.jpg',[1.8,.45],false),
+ texture('/textures/carpet_diff.webp',[1.9,1.9]),texture('/textures/carpet_nor.jpg',[1.9,1.9],false),
+ texture('/office/window/reality-left-upper.webp'),texture('/office/window/reality-left-lower.webp'),texture('/office/window/reality-right-upper.webp'),texture('/office/window/reality-right-lower.webp')]);
  const realityMaps=new Map([['window-glass-left-upper',realityLU],['window-glass-left-lower',realityLL],['window-glass-right-upper',realityRU],['window-glass-right-lower',realityRL]]);
  oak.map=oakMap;oak.normalMap=oakNor;oak.normalScale.set(.16,.16);
  const floorMat=new THREE.MeshStandardMaterial({color:'#bbb7ab',roughness:1,map:carpetMap,normalMap:carpetNor,normalScale:new THREE.Vector2(.22,.22)});

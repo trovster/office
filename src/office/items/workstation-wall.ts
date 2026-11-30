@@ -12,7 +12,7 @@ function box(w:number,h:number,d:number,m:THREE.Material,x=0,y=0,z=0,r=.002){ret
 function cable(points:number[][],r:number,m:THREE.Material){return mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points.map(p=>new THREE.Vector3(...p as [number,number,number]))),40,r,8),m);}
 export async function build(ctx:BuildContext){
  const root=new THREE.Group(),cream=mat('#e0dfd4',.45),white=mat('#f0eee3',.4),dark=mat('#363535',.7),silver=mat('#9ca0a2',.25,.8);
- const map=await new THREE.TextureLoader().loadAsync('/office/workstation/sticker-board.jpg');map.colorSpace=THREE.SRGBColorSpace;map.anisotropy=8;
+ const map=await new THREE.TextureLoader().loadAsync('/office/workstation/sticker-board.webp');map.colorSpace=THREE.SRGBColorSpace;map.anisotropy=8;
  const board=new THREE.Group();board.add(box(.42,.48,.006,mat('#cbc9bb'),0,.24,0));
  board.add(mesh(new THREE.PlaneGeometry(.416,.476),new THREE.MeshStandardMaterial({map,roughness:.46}),0,.24,.0031));
  board.position.set(1.046,.012,-.85);board.rotation.set(.025,-Math.PI/2,0,'YXZ');root.add(item(board,'Sticker Covered Punk Rock Board'));

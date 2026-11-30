@@ -9,7 +9,7 @@ export async function build(_ctx:BuildContext){
  const gray=['#adb2ae','#b9bdb8','#979f9d','#c4c6bd','#a5aca8','#d0cec2'].map(c=>material(c,.57));
  const dark=material('#424b4b',.72),black=material('#192326',.76),red=material('#80504b',.63),tan=material('#bdb292',.7),pipe=material('#828d89',.57),silver=material('#aeb9b3',.37,.2);
  const studGray=material('#919b95',.93);
- const deck=await loadMap('falcon-armor-albedo.jpg');
+ const deck=await loadMap('falcon-armor-albedo.webp');
  const armor=new THREE.MeshStandardMaterial({color:'#e7e8e1',map:deck,roughness:.73,side:THREE.DoubleSide});
  const mapped=(g:THREE.BufferGeometry)=>{const p=g.getAttribute('position'),uv=new Float32Array(p.count*2);for(let i=0;i<p.count;i++){uv[i*2]=(p.getX(i)+.32)/.64;uv[i*2+1]=1-(p.getZ(i)+.36)/.86;}g.setAttribute('uv',new THREE.BufferAttribute(uv,2));return g;};
  const quad=(pts:V[],m:THREE.Material)=>{const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pts.flat(),3));const a=new THREE.Vector3(...pts[1]).sub(new THREE.Vector3(...pts[0])),b=new THREE.Vector3(...pts[2]).sub(new THREE.Vector3(...pts[0]));g.setIndex(a.cross(b).y>=0?[0,1,2,0,2,3]:[0,2,1,0,3,2]);g.computeVertexNormals();k.add(m===armor?mapped(g):g,m);};

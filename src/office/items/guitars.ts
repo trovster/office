@@ -62,12 +62,12 @@ function guitar(electric:boolean,faceMap:THREE.Texture,inlays:THREE.Texture[]=[]
  for(let k=0;k<6;k++){const xNut=(-2.5+k)*.0075,xBridge=(-2.5+k)*.0115;rod(g,[xBridge,bridgeY,.035],[xNut,nutY,.012],.00022+k*.00004,strings);const yy=nutY+.045+(k%3)*.037;rod(g,[xNut,nutY,.012],[(k<3?-1:1)*.023,yy,.008],.0003,strings);}disc(g,.004,.007,[0,-.005,-depth/2],silver);return g;
 }
 
-export async function build(ctx:BuildContext){const root=new THREE.Group();const loader=new THREE.TextureLoader();const [sigmaMap,prsMap]=await Promise.all([loader.loadAsync('/office/lounge/sigma-mahogany-grain.jpg'),loader.loadAsync('/office/lounge/prs-flame-grain.jpg')]);for(const t of [sigmaMap,prsMap]){t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;}
+export async function build(ctx:BuildContext){const root=new THREE.Group();const loader=new THREE.TextureLoader();const [sigmaMap,prsMap]=await Promise.all([loader.loadAsync('/office/lounge/sigma-mahogany-grain.webp'),loader.loadAsync('/office/lounge/prs-flame-grain.webp')]);for(const t of [sigmaMap,prsMap]){t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;}
  // PRS silhouette and hardware were traced against frontal photo 110 on
  // x=.94 m; photo 114 verifies the carving and photo 146 the neck/headstock.
  // Source poses disagree by a few centimetres at close range; preserve the
  // rigid product rather than warping it independently for every photograph.
- const inlays=await Promise.all(Array.from({length:9},(_,i)=>loader.loadAsync(`/office/lounge/prs-bird-${i}.png`)));for(const t of inlays){t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;}
+ const inlays=await Promise.all(Array.from({length:9},(_,i)=>loader.loadAsync(`/office/lounge/prs-bird-${i}.webp`)));for(const t of inlays){t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;}
  const sigma=item(guitar(false,sigmaMap),'Sigma 000MC-15EL mahogany acoustic guitar');sigma.position.set(.945,.932,.526);sigma.rotation.y=-Math.PI/2;ctx.attachWall(1,sigma);
  const prs=item(guitar(true,prsMap,inlays),'PRS SE Custom 24 Whale Blue electric guitar');prs.position.set(.94,1.331,1.1853);prs.rotation.y=-Math.PI/2;ctx.attachWall(1,prs);
  return root;

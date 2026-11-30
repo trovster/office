@@ -78,6 +78,8 @@ Original capture photographs and LiDAR are not required to build or view this pr
 
 Only the prepared textures required by the modeled scene are included in `public/`. `tools/public-assets.json` lists every intentional public asset. `npm run build` audits that list; `npm run audit -- --dist` also checks the deployment output. Keep original photos, camera manifests, depth data, scan exports and personal reference files out of `public/`.
 
+Runtime artwork and colour textures use WebP at their original dimensions, encoded with `cwebp` at quality 90 (85 where quality 90 exceeded the original file size). Transparent logos and guitar inlays use lossless WebP. The two normal maps remain JPEG because lossless WebP increased their size; the social preview remains PNG. Texture downloads total 3.52 MB, down from 5.35 MB.
+
 Reality uses four prepared, perspective-corrected crops showing only the exterior through the glass. These small runtime textures are intentionally public; the original full room photographs stay private. The social preview is a render of the model, with no source photograph embedded.
 
 The 109 physical assemblies appear as 103 logical items after combining the Ghostbusters figures and car, and the Luxo Jr. lamp and ball. Small fixtures and supports remain modeled but omit labels. Sunlight passes through the measured window opening; the architectural shadow shell remains active when camera cutaways hide walls.

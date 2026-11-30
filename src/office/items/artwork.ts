@@ -12,7 +12,7 @@ export async function build(ctx:BuildContext){
  for(const a of art){
   const isAlbum=art.indexOf(a)>4;const isComic=a.name==='marvel-comics';const isPoster=art.indexOf(a)<4;const g=new THREE.Group();
   const w=isAlbum?.315:a.width+.032,h=isAlbum?.315:a.height+.032;
-  const map=await new THREE.TextureLoader().loadAsync(`/office/art/${a.name}.jpg`);map.colorSpace=THREE.SRGBColorSpace;map.anisotropy=8;
+  const map=await new THREE.TextureLoader().loadAsync(`/office/art/${a.name}.webp`);map.colorSpace=THREE.SRGBColorSpace;map.anisotropy=8;
   // These four framed prints use clean original artwork with neutral paper
   // margins. Suppress the dielectric specular lobe explicitly: roughness alone
   // would still reflect the window, especially at oblique viewing angles.

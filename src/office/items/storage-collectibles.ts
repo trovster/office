@@ -266,13 +266,13 @@ export async function build(_ctx:BuildContext){const root=new THREE.Group();cons
  // front aperture reveals a separately modeled figure inside a hollow carton.
  const paper=material('#e6e3d8',.72),box=new K();box.b(paper,[.085,.11,.002],[0,.055,-.024]);
  for(const x of[-.0415,.0415])box.b(paper,[.002,.11,.048],[x,.055,0]);for(const y of[.001,.109])box.b(paper,[.085,.002,.048],[0,y,0]);
- const boxArt=await loadMap('funko-marty-front.png');box.add(new THREE.PlaneGeometry(.085,.11),new THREE.MeshStandardMaterial({map:boxArt,alphaTest:.2,roughness:.65,side:THREE.DoubleSide}),[0,.055,.025]);
+ const boxArt=await loadMap('funko-marty-front.webp');box.add(new THREE.PlaneGeometry(.085,.11),new THREE.MeshStandardMaterial({map:boxArt,alphaTest:.2,roughness:.65,side:THREE.DoubleSide}),[0,.055,.025]);
  box.r(new THREE.MeshPhysicalMaterial({color:'#e7ece7',roughness:.14,transparent:true,opacity:.13,depthWrite:false}),[.055,.075,.001],[.010,.055,.0255],.001);
  const flesh=material('#c5a37c',.6),brown=material('#6a4d36',.7),vest=material('#9c3c32',.6),blue=material('#354f64',.75);
  box.r(vest,[.029,.031,.020],[.007,.039,.002],.003);box.sp(flesh,[.021,.020,.017],[.007,.075,.003]);box.sp(brown,[.022,.010,.018],[.007,.088,.001]);
  for(const x of[-.003,.017]){box.r(blue,[.009,.023,.009],[x,.014,.002],.001);box.sp(material('#222723',.5),[.004,.0045,.001],[x,.076,.020]);}
  box.b(paper,[.006,.024,.001],[.007,.039,.0125]);add(box.done('Marty McFly Funko Pop box'),-.09,CABINET_TOP+.12,.16);
- const pack=new K(),packmap=await loadMap('hot-wheels-card.jpg');pack.b(paper,[.105,.15,.0006],[0,.075,-.0005]);decal(pack,.105,.15,packmap,[0,.075,0]);
+ const pack=new K(),packmap=await loadMap('hot-wheels-card.webp');pack.b(paper,[.105,.15,.0006],[0,.075,-.0005]);decal(pack,.105,.15,packmap,[0,.075,0]);
  const board=material('#b94870',.4),silverDeck=material('#a8aeaa',.3,.65),wheel=material('#d4bb88',.7);pack.r(board,[.021,.088,.006],[.023,.068,.006],.009,[0,0,-.11]);
  for(const y of[.040,.094]){pack.rod(silverDeck,[.011,y,.011],[.034,y,.011],.0015);for(const x of[.010,.035])pack.cy(wheel,.004,.004,[x,y,.012],[0,0,Math.PI/2]);}
  for(const y of[.047,.088]){pack.r(material('#dedfd9',.54),[.025,.018,.014],[-.021,y,.008],.005,[0,0,-.31]);pack.b(material('#393c38'),[.016,.002,.001],[-.021,y-.003,.016]);}

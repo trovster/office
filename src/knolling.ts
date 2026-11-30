@@ -140,7 +140,7 @@ export function setKnollingLabels(enabled:boolean){labelsEnabled=enabled;activeL
 let generation=0;
 export function stopKnolling() { generation++; cleanup?.(); cleanup=undefined; }
 const paintLoading=()=>new Promise<void>(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve())));
-export async function showKnolling(host: HTMLElement, room: BuiltRoom, title: string, options: KnollingViewOptions = {}) {
+export async function showKnolling(host: HTMLElement, room: BuiltRoom, title: string, renderer: THREE.WebGLRenderer, options: KnollingViewOptions = {}) {
   stopKnolling();const instance=generation;host.replaceChildren();host.dataset.ready='0';host.setAttribute('aria-busy','true');
   const loading=document.createElement('div');loading.className='loading knolling-loading';loading.setAttribute('role','status');
   const spinner=document.createElement('span');spinner.className='loading-spinner';
@@ -167,11 +167,24 @@ export async function showKnolling(host: HTMLElement, room: BuiltRoom, title: st
   };
   updateCaption();host.dataset.ready='0';host.dataset.items=String(items.length);host.dataset.sources=String(items.reduce((count,item)=>count+item.sources.length,0));host.dataset.groups='0';host.dataset.categories='';
   if(!items.length){note.textContent='No individually modeled objects in this room yet.';allButton.disabled=groupedButton.disabled=fitButton.disabled=true;host.dataset.ready='1';loading.hidden=true;host.setAttribute('aria-busy','false');return;}
-  const renderer=new THREE.WebGLRenderer({antialias:true});
-  renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));
-  host.prepend(renderer.domElement);
+  // Keep one WebGL context: a second renderer duplicates the room's textures
+  // and buffers, which can exhaust Safari's GPU process on an iPhone.
+  const previous={pixelRatio:renderer.getPixelRatio(),toneMapping:renderer.toneMapping,exposure:renderer.toneMappingExposure,
+    shadowEnabled:renderer.shadowMap.enabled,shadowType:renderer.shadowMap.type,shadowAutoUpdate:renderer.shadowMap.autoUpdate,
+    label:renderer.domElement.getAttribute('aria-label'),touchAction:renderer.domElement.style.touchAction,cursor:renderer.domElement.style.cursor};
+  const touch=matchMedia('(pointer: coarse)').matches;
+  renderer.setPixelRatio(Math.min(devicePixelRatio,touch?1:1.5));
+  const restoreRenderer=()=>{
+    renderer.toneMapping=previous.toneMapping;renderer.toneMappingExposure=previous.exposure;
+    renderer.shadowMap.enabled=previous.shadowEnabled;renderer.shadowMap.type=previous.shadowType;
+    renderer.shadowMap.autoUpdate=previous.shadowAutoUpdate;renderer.shadowMap.needsUpdate=true;
+    renderer.setPixelRatio(previous.pixelRatio);renderer.renderLists.dispose();
+    if(previous.label===null)renderer.domElement.removeAttribute('aria-label');else renderer.domElement.setAttribute('aria-label',previous.label);
+    renderer.domElement.style.touchAction=previous.touchAction;renderer.domElement.style.cursor=previous.cursor;
+  };
+  cleanup=()=>{restoreRenderer();loading.remove();host.removeAttribute('aria-busy');};
   const tooltip=document.createElement('div');tooltip.className='hover-label knolling-tooltip';tooltip.setAttribute('role','tooltip');tooltip.hidden=true;host.append(tooltip);
-  const scene=new THREE.Scene(),studio=createKnollingStudio(renderer,scene),{light}=studio;
+  const scene=new THREE.Scene(),studio=createKnollingStudio(renderer,scene,touch?1024:4096),{light}=studio;
   const camera=new THREE.OrthographicCamera(-1,1,1,-1,.1,100);
   camera.position.set(0,30,.001);camera.up.set(0,1,0);camera.lookAt(0,0,0);
   const controls=new OrbitControls(camera,renderer.domElement);controls.enableRotate=true;controls.enableDamping=false;controls.maxPolarAngle=Math.PI/2-.04;
@@ -195,8 +208,8 @@ export async function showKnolling(host: HTMLElement, room: BuiltRoom, title: st
     annotations=new THREE.Group();annotationTextures=[];
   };
   let pending=0,disposed=false,canRender=false,arrangement=0;
-  const fail=(error:unknown)=>{console.error('Knolling could not load',error);loading.hidden=false;spinner.hidden=true;message.textContent='The knolling view could not be opened.';host.setAttribute('aria-busy','false');};
-  const render=()=>{if(disposed||pending||!canRender)return;pending=requestAnimationFrame(()=>{pending=0;try{renderer.render(scene,camera);renderer.shadowMap.autoUpdate=false;host.dataset.ready='1';host.setAttribute('aria-busy','false');loading.hidden=true;}catch(error){fail(error);}});};
+  const fail=(error:unknown)=>{console.error('Knolling could not load',error);host.dataset.ready='0';loading.hidden=false;spinner.hidden=true;message.textContent='The knolling view could not be opened.';host.setAttribute('aria-busy','false');};
+  const render=()=>{if(disposed||pending||!canRender)return;pending=requestAnimationFrame(()=>{pending=0;if(disposed||renderer.getContext().isContextLost())return;try{renderer.render(scene,camera);renderer.shadowMap.autoUpdate=false;host.dataset.ready='1';host.setAttribute('aria-busy','false');loading.hidden=true;}catch(error){fail(error);}});};
   activeRender=render;
   const fit=()=>{
     if(!layout||disposed)return;
@@ -214,7 +227,7 @@ export async function showKnolling(host: HTMLElement, room: BuiltRoom, title: st
   const arrange=async(nextGrouped:boolean)=>{
     if(disposed)return;
     const request=++arrangement;canRender=false;cancelAnimationFrame(pending);pending=0;
-    grouped=nextGrouped;updateCaption();host.dataset.ready='0';host.setAttribute('aria-busy','true');loading.hidden=false;message.textContent='Loading the knolling view…';
+    grouped=nextGrouped;updateCaption();host.dataset.ready='0';host.setAttribute('aria-busy','true');loading.hidden=false;spinner.hidden=false;message.textContent='Loading the knolling view…';
     await paintLoading();if(disposed||request!==arrangement)return;
     disposeArrangement();
     layout=createKnollingLayout(room,{grouped});
@@ -252,7 +265,10 @@ export async function showKnolling(host: HTMLElement, room: BuiltRoom, title: st
   const resize=()=>{renderer.setSize(host.clientWidth,host.clientHeight);fit();};
   const observer=new ResizeObserver(resize);observer.observe(host);
   const viewChanged=()=>{itemLabels?.hide();render();};
+  const contextLost=()=>{cancelAnimationFrame(pending);pending=0;fail(new Error('WebGL context lost'));};
+  const contextRestored=()=>{renderer.shadowMap.needsUpdate=true;spinner.hidden=false;message.textContent='Rendering the knolling view…';render();};
+  renderer.domElement.addEventListener('webglcontextlost',contextLost);renderer.domElement.addEventListener('webglcontextrestored',contextRestored);
   controls.addEventListener('change',viewChanged);fitButton.addEventListener('click',fit);renderer.domElement.addEventListener('dblclick',fit);
-  cleanup=()=>{disposed=true;if(activeRender===render)activeRender=undefined;cancelAnimationFrame(pending);observer.disconnect();stopOptionDrag();controls.dispose();allButton.removeEventListener('click',showAll);groupedButton.removeEventListener('click',showGrouped);fitButton.removeEventListener('click',fit);disposeArrangement();studio.dispose();renderer.dispose();renderer.forceContextLoss();loading.remove();host.removeAttribute('aria-busy');};
+  cleanup=()=>{disposed=true;if(activeRender===render)activeRender=undefined;cancelAnimationFrame(pending);observer.disconnect();stopOptionDrag();controls.dispose();allButton.removeEventListener('click',showAll);groupedButton.removeEventListener('click',showGrouped);fitButton.removeEventListener('click',fit);renderer.domElement.removeEventListener('dblclick',fit);renderer.domElement.removeEventListener('webglcontextlost',contextLost);renderer.domElement.removeEventListener('webglcontextrestored',contextRestored);disposeArrangement();studio.dispose();restoreRenderer();loading.remove();host.removeAttribute('aria-busy');};
   resize();try{await arrange(grouped);}catch(error){fail(error);}
 }

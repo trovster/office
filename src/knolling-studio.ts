@@ -4,7 +4,7 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 /** One neutral product studio for interactive Knolling and its exported artwork.
  * Balanced fill preserves dark surfaces; Neutral keeps saturated item colours.
  * This changes lighting only: authored item materials and textures stay shared. */
-export function createKnollingStudio(renderer: THREE.WebGLRenderer, scene: THREE.Scene) {
+export function createKnollingStudio(renderer: THREE.WebGLRenderer, scene: THREE.Scene, shadowMapSize = 4096) {
   renderer.toneMapping = THREE.NeutralToneMapping;
   renderer.toneMappingExposure = 1;
   renderer.shadowMap.enabled = true;
@@ -24,7 +24,8 @@ export function createKnollingStudio(renderer: THREE.WebGLRenderer, scene: THREE
   floor.rotation.x = -Math.PI / 2; floor.position.y = -.001; floor.receiveShadow = true;
   const light = new THREE.DirectionalLight('#ffffff', 2);
   light.position.set(-5, 14, -4); light.castShadow = true;
-  light.shadow.mapSize.set(4096, 4096);
+  const shadowSize = Math.min(shadowMapSize, renderer.capabilities.maxTextureSize);
+  light.shadow.mapSize.set(shadowSize, shadowSize);
   light.shadow.normalBias = .012; light.shadow.bias = -.0001;
   scene.add(fill, floor, light);
 

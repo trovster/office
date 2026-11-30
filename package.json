@@ -22,6 +22,7 @@
     "build": "npm run audit && tsc --noEmit && vite build",
     "preview": "vite preview",
     "check": "tsc --noEmit",
+    "test:knolling": "node --test tests/knolling.test.mjs",
     "audit": "node tools/audit-public.mjs"
   },
   "dependencies": {

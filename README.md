@@ -15,6 +15,8 @@ The project is prepared for [office.trovster.com](https://office.trovster.com), 
 - **Sunlight:** switch direct sunlight on or off and change its direction and height.
 - **Window view:** Reality restores the photographed exterior and is the default. Garden, Countryside and Sky provide alternative scenery.
 
+Room and Knolling share one WebGL renderer. Inactive room post-processing buffers are released while browsing Knolling or My Gear. On touch devices, Knolling caps its rendering pixel ratio at 1 and uses a smaller shadow map to reduce GPU memory use.
+
 Drag to orbit, right-drag to pan and scroll or pinch to zoom. Hold Option/Alt while dragging for faster movement. Use the view buttons across the top. Smaller screens can zoom into individual items and use Fit all to return to the complete knolling arrangement.
 
 The Nest Hub shows the browser's local time and updates each minute, including after returning to the tab.
@@ -42,6 +44,8 @@ npm run preview
 ```
 
 Open <http://127.0.0.1:5189/>. The deployable site is in `dist/`.
+
+Run `npm run test:knolling` to check renderer reuse, touch rendering limits, arrangement changes, cleanup and recovery after WebGL context loss. These tests use a simulated DOM and renderer; they do not replace testing Safari on a physical iOS device.
 
 ## Project structure
 

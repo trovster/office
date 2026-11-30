@@ -98,6 +98,7 @@ function requestFrame() {
 }
 function invalidate() { dirty = true; requestFrame(); }
 function setResolution(moving: boolean) {
+  if (view !== 'room' && view !== 'wireframe') return;
   const ratio = Math.min(devicePixelRatio, moving ? 1 : 2);
   if (renderer.getPixelRatio() === ratio) return;
   renderer.setPixelRatio(ratio); pipeline.setPixelRatio(ratio); invalidate();
@@ -119,7 +120,7 @@ function updateCutaway() {
 }
 function render(time: number) {
   frame = 0;
-  if (!ready || !room || disposed) return;
+  if (!ready || !room || disposed || view === 'knolling' || view === 'gear') return;
   if (transition) {
     const fraction = THREE.MathUtils.clamp((time - transition.start) / transition.duration, 0, 1);
     const smooth = fraction * fraction * (3 - 2 * fraction);
@@ -259,14 +260,18 @@ async function setView(next: View, historyMode: 'push' | 'none' = 'push') {
   closeSettings(); detail.hidden = true; labels?.hide();
   document.querySelectorAll<HTMLButtonElement>('[data-view]').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.view === view)));
   gearHost.hidden = view !== 'gear'; knollingHost.hidden = view !== 'knolling';
-  canvas.hidden = view === 'gear' || view === 'knolling';
+  canvas.hidden = view === 'gear';
+  controls.enabled = view === 'room' || view === 'wireframe';
   element<HTMLElement>('room-footer').hidden = view === 'gear' || view === 'knolling';
   cameraNav.hidden = view !== 'room' && view !== 'wireframe';
   labelsButton.disabled = view === 'gear';
   labels?.setEnabled(view === 'room' || view === 'wireframe');
-  if (view === 'knolling') { await showKnolling(knollingHost, room, 'My Office', { labels: labelsOn, onSelect: focusSource }); if (view !== 'knolling') stopKnolling(); }
+  // Resizing releases the inactive post-processing targets before knolling
+  // uploads its arrangement. Recreate full-size buffers only for the room.
+  pipeline.setSize(controls.enabled ? innerWidth : 1, controls.enabled ? innerHeight : 1);
+  if (view === 'knolling') { await showKnolling(knollingHost, room, 'My Office', renderer, { labels: labelsOn, onSelect: focusSource }); if (view !== 'knolling') stopKnolling(); }
   else if (view === 'gear') { void gearGallery?.load(); }
-  else resizeCamera();
+  else { renderer.setSize(innerWidth, innerHeight); setResolution(false); resizeCamera(); }
 }
 
 
@@ -325,8 +330,10 @@ document.addEventListener('keydown', event => {
 });
 window.addEventListener('resize', () => {
   positionKnollingControls();
-  renderer.setSize(innerWidth, innerHeight); pipeline.setSize(innerWidth, innerHeight);
-  resizeCamera();
+  if (view === 'room' || view === 'wireframe') {
+    renderer.setSize(innerWidth, innerHeight); pipeline.setSize(innerWidth, innerHeight);
+    resizeCamera();
+  }
 });
 document.addEventListener('visibilitychange', () => { if (!document.hidden) invalidate(); });
 

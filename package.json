@@ -23,6 +23,7 @@
     "preview": "vite preview",
     "check": "tsc --noEmit",
     "test:knolling": "node --test tests/knolling.test.mjs",
+    "test:room": "node --test tests/room-controls.test.mjs",
     "audit": "node tools/audit-public.mjs"
   },
   "dependencies": {

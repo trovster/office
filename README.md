@@ -9,15 +9,15 @@ The project is prepared for [office.trovster.com](https://office.trovster.com), 
 ## Explore
 
 - **Room:** orbit, pan and zoom around the office, with item labels and camera cutaways. Camera buttons offer Default, Top, North, East, South and West views; the named side is the wall you look towards. Top preserves your current focus, distance and heading, and camera buttons animate smoothly between views.
+- **Look:** enter from the last camera control. Use WASD or the arrow keys to move, drag to look, C to toggle crouching (or hold Ctrl), and Space to jump. Walls, furniture, floor and ceiling stop movement, including while jumping. Crouching and standing animate smoothly; standing waits for headroom. Touch devices also have movement buttons. Escape or Exit Look restores the previous orbit view.
+- **Layout:** a measured floor plan with room dimensions, approximate area in m² and sq ft, window and door positions, and a numbered furniture legend. Select a furniture name to inspect it in the room.
 - **Wireframe:** inspect the geometry with the same camera buttons.
 - **Knolling:** all items in one block by default. Switch to Grouped to arrange related items together, including books, posters and printer spools. A loading screen appears while each arrangement is prepared and rendered. Select a labelled item to see it in the room. Labels work in both arrangements.
 - **My Gear:** 18 main items in the room, based on [Things I Use](https://www.trovster.com/about/uses), with rotatable model previews and detail links. Drag a preview or use the arrow keys to rotate it; Home resets it. The AMS preview includes its four filament reels.
-- **Sunlight:** switch direct sunlight on or off and change its direction and height.
-- **Window view:** Reality restores the photographed exterior and is the default. Garden, Countryside and Sky provide alternative scenery.
 
 Room and Knolling share one WebGL renderer. Inactive room post-processing buffers are released while browsing Knolling or My Gear. On touch devices, Knolling caps its rendering pixel ratio at 1 and uses a smaller shadow map to reduce GPU memory use.
 
-Drag to orbit, right-drag to pan and scroll or pinch to zoom. Hold Option/Alt while dragging for faster movement. Use the view buttons across the top. Smaller screens can zoom into individual items and use Fit all to return to the complete knolling arrangement.
+Drag to orbit, right-drag to pan and scroll or pinch to zoom. Click or tap an object to inspect it; double-click in Room to zoom in. Hold Option/Alt while dragging for faster movement. Use the view buttons across the top. Smaller screens can zoom into individual items and use Fit all to return to the complete knolling arrangement.
 
 The Nest Hub shows the browser's local time and updates each minute, including after returning to the tab.
 
@@ -47,11 +47,15 @@ Open <http://127.0.0.1:5189/>. The deployable site is in `dist/`.
 
 Run `npm run test:knolling` to check renderer reuse, touch rendering limits, arrangement changes, cleanup and recovery after WebGL context loss. These tests use a simulated DOM and renderer; they do not replace testing Safari on a physical iOS device.
 
+Run `npm run test:room` to check walking controls, collision against walls and objects, crouching clearance, jumping and landing, item selection after batching, and layout measurements. It also walks 32 routes through the complete office geometry; texture loading and drawing are stubbed for this check.
+
 ## Project structure
 
 | Path | Purpose |
 | --- | --- |
 | `src/main.ts` | Viewer, navigation and interactions |
+| `src/walk.ts` | Walking controls, gravity and mesh-bound collision |
+| `src/layout.ts` | Measured SVG floor plan and furniture legend |
 | `src/office/` | This office’s measured shell and individual modeled objects |
 | `src/runtime/` | Three.js geometry, lighting and rendering helpers |
 | `src/knolling.ts` | All-items and grouped arrangements |

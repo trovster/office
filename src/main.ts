@@ -15,11 +15,16 @@ import { createItemLights, type ItemLight } from './item-lights';
 import { createOfficeEnvironment } from './environment';
 import { snapshotItems, createItemLabels, type RoomItem } from './labels';
 import { mountGear, gearForItem, gearItems } from './gear';
+import { showLayout } from './layout';
+import { createWalkWorld, createWalkControls } from './walk';
 
 const element = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const canvas = element<HTMLCanvasElement>('room-canvas');
 const knollingHost = element<HTMLElement>('knolling');
 const gearHost = element<HTMLElement>('gear');
+const layoutHost = element<HTMLElement>('layout');
+const walkButton = element<HTMLButtonElement>('walk-toggle');
+const walkActions = element<HTMLElement>('walk-actions');
 const settings = element<HTMLElement>('settings');
 const settingsButton = element<HTMLButtonElement>('settings-toggle');
 const colophon = element<HTMLDialogElement>('colophon');
@@ -29,8 +34,12 @@ const detail = element<HTMLElement>('item-detail');
 const loading = element<HTMLElement>('loading');
 const mainNav = document.querySelector<HTMLElement>('.main-nav')!;
 const cameraNav = element<HTMLElement>('room-camera-nav');
-function positionKnollingControls() { document.documentElement.style.setProperty('--navigation-bottom', `${mainNav.getBoundingClientRect().bottom}px`); }
-const navObserver = new ResizeObserver(() => { positionKnollingControls(); if (document.body.dataset.ready === '1') resizeCamera(); }); navObserver.observe(mainNav); positionKnollingControls();
+function positionKnollingControls() {
+  document.documentElement.style.setProperty('--navigation-bottom', `${mainNav.getBoundingClientRect().bottom}px`);
+  document.documentElement.style.setProperty('--room-footer-height', `${element<HTMLElement>('room-footer').getBoundingClientRect().height}px`);
+}
+const navObserver = new ResizeObserver(() => { positionKnollingControls(); if (document.body.dataset.ready === '1') resizeCamera(); });
+navObserver.observe(mainNav); navObserver.observe(element<HTMLElement>('room-footer')); positionKnollingControls();
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false, powerPreference: 'high-performance' });
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
@@ -53,7 +62,7 @@ controls.maxPolarAngle = Math.PI / 2 + .06;
 controls.listenToKeyEvents(canvas);
 const pipeline = createPipeline(renderer, scene, camera);
 
-type View = 'room' | 'knolling' | 'wireframe' | 'gear';
+type View = 'room' | 'layout' | 'knolling' | 'wireframe' | 'gear';
 let view: View = 'room';
 let room: BuiltRoom;
 let items: RoomItem[] = [];
@@ -62,6 +71,8 @@ let environment: ReturnType<typeof createOfficeEnvironment> | undefined;
 let clock: ReturnType<typeof bindBrowserClock> | undefined;
 let gearGallery: ReturnType<typeof mountGear> | undefined;
 let itemLights: ReturnType<typeof createItemLights> | undefined;
+let walk: ReturnType<typeof createWalkControls> | undefined;
+let orbitPose: { position: THREE.Vector3; target: THREE.Vector3; preset?: CameraPreset } | undefined;
 let selectedLight: ItemLight | undefined;
 let ready = false;
 let dirty = true;
@@ -110,7 +121,7 @@ THREE.DefaultLoadingManager.onLoad = invalidate;
 
 const mid = new THREE.Vector3(), toCamera = new THREE.Vector3();
 function updateCutaway() {
-  const inside = camera.position.x > -1.09 && camera.position.x < 1.09 && camera.position.z > -1.65 && camera.position.z < 1.65 && camera.position.y < room.wallTop;
+  const inside = walk?.active || camera.position.x > -1.09 && camera.position.x < 1.09 && camera.position.z > -1.65 && camera.position.z < 1.65 && camera.position.y < room.wallTop;
   for (const wall of room.walls) {
     mid.copy(wall.def.origin).addScaledVector(wall.def.u, wall.def.length / 2);
     wall.group.visible = inside || toCamera.copy(camera.position).sub(mid).dot(wall.def.n) > 0;
@@ -120,7 +131,7 @@ function updateCutaway() {
 }
 function render(time: number) {
   frame = 0;
-  if (!ready || !room || disposed || view === 'knolling' || view === 'gear') return;
+  if (!ready || !room || disposed || view === 'knolling' || view === 'gear' || view === 'layout') return;
   if (transition) {
     const fraction = THREE.MathUtils.clamp((time - transition.start) / transition.duration, 0, 1);
     const smooth = fraction * fraction * (3 - 2 * fraction);
@@ -134,15 +145,16 @@ function render(time: number) {
     if (fraction === 1) transition = undefined;
     dirty = true;
   }
-  const changed = controls.update();
+  const changed = walk?.active ? walk.update(time) : controls.update();
+  if (walk?.active) element<HTMLButtonElement>('walk-crouch').setAttribute('aria-pressed', String(walk.crouched));
   if (!transition && activeCamera && presetPose && (camera.position.distanceToSquared(presetPose.position) > .000001 || controls.target.distanceToSquared(presetPose.target) > .000001)) setActiveCamera(undefined);
-  if (!dirty && !changed) return;
-  updateCameraDepth(camera, roomBounds, true);
+  if (!dirty && !changed) { if (walk?.active) requestFrame(); return; }
+  updateCameraDepth(camera, roomBounds, !walk?.active);
   updateCutaway();
   if (view === 'room') { pipeline.render(); renderCount++; }
   else if (view === 'wireframe') { renderer.render(wireScene, camera); renderCount++; }
   dirty = false;
-  if (changed || transition) requestFrame();
+  if (changed || transition || walk?.active) requestFrame();
 }
 
 function fittedPosition(bounds: THREE.Box3, target: THREE.Vector3, direction: THREE.Vector3, padding: number) {
@@ -159,7 +171,7 @@ function fittedPosition(bounds: THREE.Box3, target: THREE.Vector3, direction: TH
   }
   return target.clone().addScaledVector(forward, Math.max(.25, distance));
 }
-function moveCamera(position: THREE.Vector3, target: THREE.Vector3, animate = true) {
+function moveCamera(position: THREE.Vector3, target: THREE.Vector3, animate = true, duration = 520) {
   const from = camera.position.clone(), fromTarget = controls.target.clone();
   const damping = controls.enableDamping;
   // Clear residual drag inertia without moving away from the displayed pose.
@@ -171,7 +183,7 @@ function moveCamera(position: THREE.Vector3, target: THREE.Vector3, animate = tr
     // Follow the shortest heading arc, including across the +/-PI boundary.
     // Cartesian paths make heading jump when leaving the almost-vertical Top view.
     toOrbit.theta = fromOrbit.theta + THREE.MathUtils.euclideanModulo(toOrbit.theta - fromOrbit.theta + Math.PI, Math.PI * 2) - Math.PI;
-    transition = { start: performance.now(), duration: 520, fromTarget, toTarget: target, fromOrbit, toOrbit };
+    transition = { start: performance.now(), duration, fromTarget, toTarget: target, fromOrbit, toOrbit };
   }
   else { transition = undefined; camera.position.copy(position); controls.target.copy(target); controls.update(); }
   invalidate();
@@ -191,6 +203,7 @@ function frameCamera() {
 }
 function selectCamera(preset: CameraPreset, animate = true) {
   if (!room) return;
+  stopWalking();
   detail.hidden = true; labels?.hide(); frameCamera();
   const target = preset === 'top' ? controls.target.clone() : new THREE.Vector3(0, preset === 'default' ? .98 : 1.05, 0);
   const directions: Record<Exclude<CameraPreset, 'default' | 'top'>, THREE.Vector3> = {
@@ -211,8 +224,17 @@ function selectCamera(preset: CameraPreset, animate = true) {
   moveCamera(position, target, animate);
 }
 function home(animate = true) { selectCamera('default', animate); }
+function zoomIn() {
+  if (view !== 'room' || walk?.active) return;
+  const target = controls.target.clone();
+  const offset = camera.position.clone().sub(target);
+  offset.setLength(Math.max(controls.minDistance, offset.length() * .6));
+  setActiveCamera(undefined); labels?.hide();
+  moveCamera(target.clone().add(offset), target, true, 200);
+}
 function resizeCamera() {
-  if (!room || view === 'gear' || view === 'knolling') return;
+  if (!room || view === 'gear' || view === 'knolling' || view === 'layout') return;
+  if (walk?.active) { camera.clearViewOffset(); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); invalidate(); return; }
   frameCamera();
   if (activeCamera && activeCamera !== 'top') selectCamera(activeCamera, false); else invalidate();
 }
@@ -221,7 +243,8 @@ function focusSource(sourceName: string) {
   if (item?.labelVisible) focusItem(item);
 }
 function focusItem(item: RoomItem, product = gearForItem(item)) {
-  if (view === 'gear' || view === 'knolling') void setView('room');
+  if (view !== 'room' && view !== 'wireframe') void setView('room');
+  stopWalking();
   setActiveCamera(undefined);
   const bounds = item.bounds.clone();
   if (product) gearItems(item, product, items).forEach(part => bounds.union(part.bounds));
@@ -250,30 +273,77 @@ function focusItem(item: RoomItem, product = gearForItem(item)) {
 }
 
 function closeSettings() { settings.hidden = true; settingsButton.setAttribute('aria-expanded', 'false'); }
-const viewNames = new Set<View>(['room', 'knolling', 'wireframe', 'gear']);
+const viewNames = new Set<View>(['room', 'layout', 'knolling', 'wireframe', 'gear']);
 function hashView(): View { const value = location.hash.slice(1) as View; return viewNames.has(value) ? value : 'room'; }
 async function setView(next: View, historyMode: 'push' | 'none' = 'push') {
-  if (!room || next === view) return;
+  if (!room) return;
+  if (next === view) { stopWalking(); return; }
+  stopWalking();
   if (view === 'knolling') stopKnolling();
   view = next; document.body.dataset.view = view;
   if (historyMode === 'push') history.pushState(null, '', `#${view}`);
   closeSettings(); detail.hidden = true; labels?.hide();
   document.querySelectorAll<HTMLButtonElement>('[data-view]').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.view === view)));
-  gearHost.hidden = view !== 'gear'; knollingHost.hidden = view !== 'knolling';
-  canvas.hidden = view === 'gear';
+  gearHost.hidden = view !== 'gear'; knollingHost.hidden = view !== 'knolling'; layoutHost.hidden = view !== 'layout';
+  canvas.hidden = view === 'gear' || view === 'layout';
   controls.enabled = view === 'room' || view === 'wireframe';
-  element<HTMLElement>('room-footer').hidden = view === 'gear' || view === 'knolling';
+  element<HTMLElement>('room-footer').hidden = view !== 'room' && view !== 'wireframe';
   cameraNav.hidden = view !== 'room' && view !== 'wireframe';
-  labelsButton.disabled = view === 'gear';
+  labelsButton.disabled = view === 'gear' || view === 'layout';
   labels?.setEnabled(view === 'room' || view === 'wireframe');
   // Resizing releases the inactive post-processing targets before knolling
   // uploads its arrangement. Recreate full-size buffers only for the room.
   pipeline.setSize(controls.enabled ? innerWidth : 1, controls.enabled ? innerHeight : 1);
   if (view === 'knolling') { await showKnolling(knollingHost, room, 'My Office', renderer, { labels: labelsOn, onSelect: focusSource }); if (view !== 'knolling') stopKnolling(); }
   else if (view === 'gear') { void gearGallery?.load(); }
+  else if (view === 'layout') { /* The measured plan is mounted once after the model loads. */ }
   else { renderer.setSize(innerWidth, innerHeight); setResolution(false); resizeCamera(); }
 }
 
+function updateRoomHint() {
+  const hint = element<HTMLElement>('hint');
+  hint.classList.toggle('pill', !!walk?.active);
+  if (walk?.active) hint.innerHTML = '<span class="walk-key-hint"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> to move</span> · Drag to look · <span class="walk-key-hint"><kbd>C</kbd> / <kbd>Ctrl</kbd> crouch</span> · <span class="walk-key-hint"><kbd>Space</kbd> jump</span> · <span class="walk-key-hint"><kbd>Esc</kbd> exit</span>';
+  else hint.textContent = matchMedia('(pointer: coarse)').matches ? 'Drag to orbit · Pinch to zoom · Tap an object for details' : 'Drag to orbit · Scroll to zoom · Click an object for details · Double-click to zoom';
+}
+function stopWalking() {
+  if (!walk?.active) return;
+  walk.stop(); document.body.dataset.walking = '0';
+  walkButton.setAttribute('aria-pressed', 'false'); walkActions.hidden = true;
+  controls.enabled = view === 'room' || view === 'wireframe';
+  labels?.setEnabled(controls.enabled);
+  if (orbitPose) {
+    frameCamera(); moveCamera(orbitPose.position, orbitPose.target, false); setActiveCamera(orbitPose.preset);
+    orbitPose = undefined;
+  }
+  canvas.setAttribute('aria-label', 'Interactive office. Drag to orbit, scroll to zoom, and select an object to inspect it. Home resets the view.');
+  element<HTMLElement>('reset-view').querySelector('span')!.textContent = 'Reset view';
+  element<HTMLElement>('reset-view').title = 'Reset view (Home)';
+  updateRoomHint(); invalidate();
+}
+function startWalking() {
+  if (!walk || !ready) return;
+  if (walk.active) { stopWalking(); return; }
+  if (view !== 'room') void setView('room');
+  const pose = { position: camera.position.clone(), target: controls.target.clone(), preset: activeCamera };
+  if (!walk.start()) { element<HTMLElement>('hint').textContent = 'There is no clear space to stand in this room.'; return; }
+  orbitPose = pose; transition = undefined; controls.enabled = false; setActiveCamera(undefined);
+  detail.hidden = true; closeSettings(); labels?.setEnabled(false);
+  camera.clearViewOffset(); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
+  document.body.dataset.walking = '1'; walkButton.setAttribute('aria-pressed', 'true'); walkActions.hidden = false;
+  canvas.setAttribute('aria-label', 'Walk around the office. WASD to move, drag to look, C or Control to crouch, Space to jump, Escape to exit.');
+  element<HTMLElement>('reset-view').querySelector('span')!.textContent = 'Exit Look';
+  element<HTMLElement>('reset-view').title = 'Exit Look (Escape)';
+  updateRoomHint(); invalidate();
+}
+walkButton.addEventListener('click', startWalking);
+element<HTMLButtonElement>('walk-crouch').addEventListener('click', () => walk?.toggleCrouch());
+element<HTMLButtonElement>('walk-jump').addEventListener('click', () => walk?.jump());
+document.querySelectorAll<HTMLButtonElement>('[data-walk-key]').forEach(button => {
+  button.addEventListener('pointerdown', event => { event.preventDefault(); button.setPointerCapture(event.pointerId); walk?.setKey(button.dataset.walkKey!, true); });
+  const release = () => walk?.setKey(button.dataset.walkKey!, false);
+  button.addEventListener('pointerup', release); button.addEventListener('pointercancel', release); button.addEventListener('lostpointercapture', release);
+});
 
 function bindSettings() {
   if (!environment) return;
@@ -303,6 +373,7 @@ labelsButton.addEventListener('click', () => { labelsOn = !labelsOn; labelsButto
 settingsButton.addEventListener('click', () => { const open = settings.hidden; settings.hidden = !open; settingsButton.setAttribute('aria-expanded', String(open)); });
 element<HTMLButtonElement>('settings-close').addEventListener('click', closeSettings);
 colophonButton.addEventListener('click', () => {
+  walk?.pause();
   closeSettings(); labels?.hide();
   colophon.showModal(); colophonButton.setAttribute('aria-expanded', 'true');
 });
@@ -317,12 +388,13 @@ colophon.addEventListener('click', event => {
   if (event.clientX < bounds.left || event.clientX > bounds.right || event.clientY < bounds.top || event.clientY > bounds.bottom) colophon.close();
 });
 element<HTMLButtonElement>('item-close').addEventListener('click', () => { detail.hidden = true; });
-element<HTMLButtonElement>('reset-view').addEventListener('click', () => home());
+element<HTMLButtonElement>('reset-view').addEventListener('click', () => { if (walk?.active) stopWalking(); else home(); });
 document.addEventListener('pointerdown', event => { if (!settings.hidden && !settings.contains(event.target as Node) && !settingsButton.contains(event.target as Node)) closeSettings(); });
 document.addEventListener('keydown', event => {
   if (colophon.open) return;
   if (event.key === 'Escape') {
-    if (!settings.hidden) { closeSettings(); settingsButton.focus(); }
+    if (walk?.active) { stopWalking(); walkButton.focus(); }
+    else if (!settings.hidden) { closeSettings(); settingsButton.focus(); }
     else if (!detail.hidden) detail.hidden = true;
     else if (view !== 'room') void setView('room');
   }
@@ -344,6 +416,8 @@ async function start() {
   await setLoadingMessage('Rendering the office…');
   if (disposed) return;
   items = snapshotItems(room); collectInventory(room);
+  walk = createWalkControls(canvas, camera, createWalkWorld(room), invalidate);
+  showLayout(layoutHost, items, focusItem);
   clock = bindBrowserClock(room.group, () => { if (view === 'knolling') invalidateKnolling(); else if (view === 'room') invalidate(); });
   itemLights = createItemLights(room, invalidate);
   scene.add(room.group, room.lights);
@@ -356,7 +430,10 @@ async function start() {
   wireScene.add(copyForWire(room.group));
   await precompileRoomRendering(renderer, scene, room, camera);
   applyRoomRendering(renderer, scene, room, pipeline);
-  labels = createItemLabels(canvas, camera, items, element<HTMLElement>('hover-label'), item => focusItem(item));
+  labels = createItemLabels(canvas, camera, items, element<HTMLElement>('hover-label'), item => focusItem(item), event => {
+    if (view === 'wireframe') { const item = labels?.pick(event.clientX, event.clientY); if (item) focusItem(item); }
+    else zoomIn();
+  });
   gearGallery = mountGear(element<HTMLElement>('gear-grid'), items, (item, product) => createGearPreview(renderer, scene, item, product, items), focusItem);
   ready = true; bindSettings(); home(false); updateCutaway();
   pipeline.render(); renderCount++;
@@ -367,9 +444,9 @@ async function start() {
   await finishLoadingMessage();
   if (disposed) return;
   document.body.dataset.ready = '1'; document.body.dataset.items = String(items.length); document.body.dataset.view = view;
-  if (matchMedia('(pointer: coarse)').matches) element<HTMLElement>('hint').textContent = 'Drag to orbit · Pinch to zoom · Tap to explore';
+  updateRoomHint();
   loading.classList.add('done'); setTimeout(() => { loading.hidden = true; }, 400);
-  if (import.meta.env.DEV) Object.assign(window, { __office: { room, items, camera, controls, renderer, scene, pipeline, environment, setView, focusItem, home, selectCamera, invalidate, pickItem: labels.pick, get renderCount() { return renderCount; } } });
+  if (import.meta.env.DEV) Object.assign(window, { __office: { room, items, camera, controls, renderer, scene, pipeline, environment, walk, startWalking, stopWalking, setView, focusItem, home, selectCamera, invalidate, pickItem: labels.pick, get renderCount() { return renderCount; } } });
   invalidate();
 }
 start().catch(error => {
@@ -381,5 +458,5 @@ start().catch(error => {
 
 import.meta.hot?.dispose(() => {
   disposed = true; navObserver.disconnect(); cancelAnimationFrame(frame); clearTimeout(settledTimer); stopOptionDrag(); controls.dispose(); labels?.dispose();
-  gearGallery?.dispose(); itemLights?.dispose(); clock?.dispose(); environment?.dispose(); stopKnolling(); pipeline.composer.dispose(); renderer.dispose(); wireMaterial.dispose();
+  walk?.dispose(); gearGallery?.dispose(); itemLights?.dispose(); clock?.dispose(); environment?.dispose(); stopKnolling(); pipeline.composer.dispose(); renderer.dispose(); wireMaterial.dispose();
 });

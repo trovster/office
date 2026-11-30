@@ -50,20 +50,23 @@ export function snapshotItems(room: BuiltRoom): RoomItem[] {
   });
 }
 
-export function createItemLabels(canvas: HTMLCanvasElement, camera: THREE.Camera, items: RoomItem[], tooltip: HTMLElement, onSelect?: (item: RoomItem) => void) {
+export function createItemLabels(canvas: HTMLCanvasElement, camera: THREE.Camera, items: RoomItem[], tooltip: HTMLElement, onSelect?: (item: RoomItem) => void, onDoubleClick?: (event: MouseEvent) => void) {
   const raycaster = new THREE.Raycaster();
   const pointer = new THREE.Vector2();
   const point = new THREE.Vector3();
   let enabled = true;
   let labels = true;
-  let pointerDown: { x: number; y: number } | undefined;
+  let pointerDown: { id: number; x: number; y: number } | undefined;
+  let dragged = false;
   let lastEvent: { x: number; y: number } | undefined;
   let hoverTimer = 0;
+  let selectTimer = 0;
   let hovered: RoomItem | undefined;
 
   function pick(x: number, y: number) {
     const rect = canvas.getBoundingClientRect();
     pointer.set((x - rect.left) / rect.width * 2 - 1, 1 - (y - rect.top) / rect.height * 2);
+    camera.updateMatrixWorld(true);
     raycaster.setFromCamera(pointer, camera);
     // Most of the room is discarded by these inexpensive bounds tests. Only
     // candidate item geometry is raycast, so labels follow the actual meshes.
@@ -105,20 +108,40 @@ export function createItemLabels(canvas: HTMLCanvasElement, camera: THREE.Camera
   }
   function move(event: PointerEvent) {
     lastEvent = { x: event.clientX, y: event.clientY };
+    if (pointerDown && Math.hypot(pointerDown.x - event.clientX, pointerDown.y - event.clientY) > 5) dragged = true;
     if (pointerDown || event.pointerType === 'touch') return hide();
     if (!hoverTimer) hoverTimer = window.setTimeout(hover, 65);
   }
   function down(event: PointerEvent) {
     if (event.button !== 0) return;
-    pointerDown = { x: event.clientX, y: event.clientY };
+    clearTimeout(selectTimer);
+    // A second finger is a camera gesture, never an item selection.
+    if (pointerDown) { dragged = true; return; }
+    pointerDown = { id: event.pointerId, x: event.clientX, y: event.clientY }; dragged = false;
     hide();
   }
+  function trackDrag(event: PointerEvent) {
+    if (pointerDown && Math.hypot(pointerDown.x - event.clientX, pointerDown.y - event.clientY) > 5) dragged = true;
+  }
   function up(event: PointerEvent) {
-    const start = pointerDown;
+    if (pointerDown?.id !== event.pointerId) return;
+    if (Math.hypot(pointerDown.x - event.clientX, pointerDown.y - event.clientY) > 5) dragged = true;
     pointerDown = undefined;
-    if (!enabled || !start || Math.hypot(start.x - event.clientX, start.y - event.clientY) > 5) return;
+  }
+  function select(event: MouseEvent) {
+    // Native clicks are dispatched after the orbit control releases pointer
+    // capture. This also supports a direct double-click and touch-generated click.
+    if (!enabled || dragged || event.button !== 0) return;
+    clearTimeout(selectTimer);
+    if (event.type === 'dblclick' && onDoubleClick) { onDoubleClick(event); return; }
+    if (onDoubleClick && event.detail > 1) return;
     const selected = pick(event.clientX, event.clientY);
-    if (selected) { if (onSelect) onSelect(selected); else show(selected, event.clientX, event.clientY); }
+    if (!selected) return;
+    const inspect = () => { if (enabled) { if (onSelect) onSelect(selected); else show(selected, event.clientX, event.clientY); } };
+    // Wait briefly for a possible second click, so a small zoom never starts
+    // an unrelated item-focus camera animation first. Touch stays immediate.
+    if (onDoubleClick && (event as PointerEvent).pointerType !== 'touch') selectTimer = window.setTimeout(inspect, 350);
+    else inspect();
   }
   function leave(event: PointerEvent) {
     lastEvent = undefined;
@@ -128,19 +151,24 @@ export function createItemLabels(canvas: HTMLCanvasElement, camera: THREE.Camera
   }
   canvas.addEventListener('pointermove', move);
   canvas.addEventListener('pointerdown', down);
-  canvas.addEventListener('pointerup', up);
+  document.addEventListener('pointerup', up);
+  document.addEventListener('pointermove', trackDrag);
+  canvas.addEventListener('click', select);
+  canvas.addEventListener('dblclick', select);
   canvas.addEventListener('pointerleave', leave);
-  const cancel = () => { pointerDown = undefined; hide(); };
+  const cancel = () => { pointerDown = undefined; dragged = true; hide(); };
   canvas.addEventListener('pointercancel', cancel);
   return {
     pick,
-    setEnabled(value: boolean) { enabled = value; if (!enabled) hide(); },
+    setEnabled(value: boolean) { enabled = value; if (!enabled) { clearTimeout(selectTimer); hide(); } },
     setLabels(value: boolean) { labels = value; if (!labels) hide(); },
-    hide,
+    hide() { clearTimeout(selectTimer); hide(); },
     dispose() {
-      clearTimeout(hoverTimer);
+      clearTimeout(hoverTimer); clearTimeout(selectTimer);
       canvas.removeEventListener('pointermove', move); canvas.removeEventListener('pointerdown', down);
-      canvas.removeEventListener('pointerup', up); canvas.removeEventListener('pointerleave', leave); canvas.removeEventListener('pointercancel', cancel);
+      document.removeEventListener('pointerup', up); document.removeEventListener('pointermove', trackDrag);
+      canvas.removeEventListener('click', select); canvas.removeEventListener('dblclick', select);
+      canvas.removeEventListener('pointerleave', leave); canvas.removeEventListener('pointercancel', cancel);
       hide();
     },
   };

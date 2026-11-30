@@ -25,8 +25,8 @@ export async function build(ctx:BuildContext){const root=new THREE.Group();const
  const cushion=item(stripePillow(),'Striped linen lumbar cushion');cushion.position.copy(new THREE.Vector3(0,.548983085,-.038589204).applyAxisAngle(v(0,1,0),yaw).add(pos));cushion.scale.set(.90,.42,1);cushion.rotation.order='YXZ';cushion.rotation.set(-.4,yaw,0);root.add(cushion);
  const board=item(skateboard(logoMap),'Two Bare Feet striped longboard');board.position.set(.215,0,1.384);board.scale.y=.985;// The deck faces northwest, but its long axis leans only toward the south wall.
  const boardUp=v(0,Math.cos(.24),Math.sin(.24));const boardFace=v(-Math.sin(.75),0,-Math.cos(.75));boardFace.addScaledVector(boardUp,-boardFace.dot(boardUp)).normalize();const boardRight=new THREE.Vector3().crossVectors(boardUp,boardFace).normalize();board.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(boardRight,boardUp,boardFace));board.updateMatrixWorld(true);let boardBounds=new THREE.Box3().setFromObject(board,true);board.position.y+=.001-boardBounds.min.y;board.position.z+=1.643-boardBounds.max.z;root.add(board);
- // Include the trailing power cable: the whole assembly clears both walls by at least 40 mm.
- const fan=item(createDysonTP04(),'Dyson Pure Cool white silver purifier');fan.position.set(-.938,0,1.28);fan.rotation.y=Math.PI*.75;root.add(fan);
+ // Tuck the fan beside the Nanoleaf, beyond the wall-mounted filament reels.
+ const fan=item(createDysonTP04(),'Dyson Pure Cool white silver purifier');fan.position.set(-.938,0,1.47);fan.rotation.y=Math.PI*.75;root.add(fan);
  const gray=item(dogBed(false),'Gray fleece dog bed');gray.position.set(.843,0,.257);gray.rotation.y=-.04;root.add(gray);
  const red=item(dogBed(true),'Burgundy fleece dog bed');red.position.set(.897,0,.833);red.rotation.y=-.06;root.add(red);
  const panels=item(nanoleaf(),'Nanoleaf triangular light panels');panels.rotation.y=Math.PI;panels.position.set(-.925,0,1.632);ctx.attachWall(3,panels);

@@ -81,8 +81,8 @@ export function createDysonTP04():THREE.Group{
  // The amplifier sits forward on the conical motor housing. Its lower
  // arc passes in front of the cone instead of disappearing behind it.
  for(const child of fan.children)if(/continuous hollow Air|front airflow slot|inner satin outlet|outlet structural bridge/.test(child.name))child.position.z+=.035;
- // Preserve the photographed cable and its established presentation flag.
- const cable=line('Dyson power cable',[V(0,.050,-.080),V(-.035,.015,-.150),V(-.100,.014,-.220),V(-.240,.015,-.210)],.0025,material('TP04 ivory power cable','#cecec4',.8));cable.userData.presentation={hideIn:['gear']};
+ // Curve the cable along the wall so it clears the corner with the fan in place.
+ const cable=line('Dyson power cable',[V(0,.050,-.080),V(-.035,.015,-.120),V(-.100,.014,-.075),V(-.240,.015,.070)],.0025,material('TP04 ivory power cable','#cecec4',.8));cable.userData.presentation={hideIn:['gear']};
  fan.userData.knolling={rotation:[0,0,0]};fan.userData.model={manufacturer:'Dyson',model:'Pure Cool TP04',bodyDimensions:[.223,1.054,.223],loopDimensions:[.206,.724,.117],remoteDimensions:[.038,.108,.010],source:'https://www.dyson.co.uk/outlet/refurbished-air-treatment/dyson-pure-cool-tower-white-silver-refurbished'};
  // Remove collapsed cap-center triangles without altering smooth normals.
  fan.traverse(node=>{if(!(node instanceof THREE.Mesh))return;const g=node.geometry,p=g.getAttribute('position'),ix=g.index,kept:number[]=[];const a=new THREE.Vector3(),b=new THREE.Vector3(),c=new THREE.Vector3();let removed=0;for(let i=0;i<(ix?.count??p.count);i+=3){const ia=ix?ix.getX(i):i,ib=ix?ix.getX(i+1):i+1,ic=ix?ix.getX(i+2):i+2;a.fromBufferAttribute(p,ia);b.fromBufferAttribute(p,ib);c.fromBufferAttribute(p,ic);if(b.sub(a).cross(c.sub(a)).lengthSq()<1e-22){removed++;continue;}kept.push(ia,ib,ic);}if(removed)g.setIndex(kept);});

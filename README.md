@@ -23,7 +23,7 @@ The Nest Hub shows the browser's local time and updates each minute, including a
 
 Item details show the name and a relevant link. Select the Nanoleaf panels or lava lamp to switch their light on and off. Music artwork uses artist–album titles from [Defining Albums](https://www.trovster.com/music/lists/defining-albums); album, film, director, LEGO, guitar and printing links lead to the corresponding pages on my site.
 
-Book labels include verified edition ISBNs, with links to their pages on my site. The two Chris Piascik drawing collections link to the author's collection pages; their ISBNs could not be verified.
+Book labels include verified edition ISBNs, with links to their pages on my site. Book popups show locally stored covers between the title and detail link. The two independently published Chris Piascik drawing collections have no verified ISBN.
 
 ## Run locally
 

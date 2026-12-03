@@ -10,6 +10,7 @@ import type { BuiltRoom } from './runtime/types';
 import { collectInventory, showKnolling, stopKnolling, setKnollingLabels, invalidateKnolling } from './knolling';
 import { bindBrowserClock } from './office/browser-clock';
 import { getItemLink } from './catalog';
+import { officeBooks } from './book-catalog';
 import { createGearPreview } from './gear-preview';
 import { createItemLights, type ItemLight } from './item-lights';
 import { createOfficeEnvironment } from './environment';
@@ -256,6 +257,11 @@ function focusItem(item: RoomItem, product = gearForItem(item)) {
   if (direction.x * direction.x + direction.z * direction.z < .001) direction.set(-1, .7, 1);
   moveCamera(fittedPosition(bounds, center, direction, 1.45), center);
   element<HTMLElement>('item-title').textContent = item.name;
+  const book = officeBooks[item.sourceName];
+  const cover = element<HTMLImageElement>('item-cover');
+  cover.hidden = !book;
+  if (book) { cover.src = book.cover; cover.alt = `Cover of ${book.title}`; }
+  else { cover.removeAttribute('src'); cover.alt = ''; }
   const link = element<HTMLAnchorElement>('item-link');
   const url = getItemLink(item.sourceName) ?? product?.link;
   link.hidden = !url;

@@ -96,7 +96,11 @@
       <div id="gear-grid" class="gear-grid"></div>
     </section>
     <aside id="item-detail" class="item-detail" aria-labelledby="item-title" hidden>
-      <div class="item-copy" aria-live="polite"><h2 id="item-title"></h2><a id="item-link" target="_blank" rel="noopener noreferrer" hidden>View details ↗</a></div>
+      <div class="item-copy" aria-live="polite">
+        <h2 id="item-title"></h2>
+        <img id="item-cover" class="item-cover" alt="" decoding="async" hidden />
+        <a id="item-link" target="_blank" rel="noopener noreferrer" hidden>View details ↗</a>
+      </div>
       <button id="item-close" class="icon-button small" aria-label="Close object details">×</button>
       <div id="item-light-control" class="setting-row item-light-control" hidden><label for="item-light">Light</label><button id="item-light" class="switch" role="switch" aria-checked="false" aria-label="Light"></button></div>
     </aside>

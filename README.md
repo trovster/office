@@ -29,6 +29,10 @@ Book labels include verified edition ISBNs, with links to their pages on my site
 
 Requires Node.js 24 or newer.
 
+With Flock, open <https://office.trovster.test/>. Flock starts and manages Vite automatically.
+
+To run without Flock:
+
 ```sh
 npm ci
 npm run dev

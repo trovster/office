@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { item, type BuildContext } from '../context';
+import { officeBooks } from '../../book-catalog';
 
 export type V=[number,number,number];
 export const CABINET_TOP=.84;
@@ -26,7 +27,7 @@ export class K{
  done(name:string,pos:V=[0,0,0],rot=0,type:'static'|'dynamic'|'none'='static'){const g=new THREE.Group();for(const[m,ps]of this.parts){const a=mergeGeometries(ps,false);if(!a)throw Error('Cannot merge '+name);ps.forEach(p=>p.dispose());const mesh=new THREE.Mesh(a,m);mesh.name=`${name}:${m.type}`;mesh.castShadow=true;mesh.receiveShadow=true;g.add(mesh);}g.position.set(...pos);g.rotation.y=rot;return item(g,name,type);}
 }
 export function west(obj:THREE.Object3D,u=0,y=0,depth=.0){obj.rotation.y=Math.PI/2;obj.position.set(-1.08+depth,y,CABINET_Z-u);return obj;}
-export async function loadMap(name:string){const t=await new THREE.TextureLoader().loadAsync('/office/storage/'+name);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;return t;}
+export async function loadMap(name:string){const t=await new THREE.TextureLoader().loadAsync(name.startsWith('/')?name:'/office/storage/'+name);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;return t;}
 export function decal(k:K,w:number,h:number,map:THREE.Texture,p:V,r:V=[0,0,0]){return k.add(new THREE.PlaneGeometry(w,h),new THREE.MeshStandardMaterial({map,roughness:.7,side:THREE.DoubleSide}),p,r);}
 export function textMap(text:string,bg='#f0eee8',fg='#222',w=512,h=128){return canvasTexture(w,h,c=>{c.fillStyle=bg;c.fillRect(0,0,w,h);c.fillStyle=fg;c.font=`${Math.floor(h*.38)}px Arial`;c.textAlign='center';c.textBaseline='middle';c.fillText(text,w/2,h/2,w*.92);});}
 
@@ -51,7 +52,7 @@ export async function build(ctx:BuildContext){
  const shelf=new K(),oldwood=new THREE.MeshStandardMaterial({map:await loadMap('shelf-grain.webp'),color:'#c0b59f',roughness:.72});for(const y of[.035,.335,.89])shelf.r(oldwood,[.57,.026,.43],[0,y,.215],.025);
  for(const x of[-.269,.269])for(const z of[.029,.403])shelf.b(black,[.022,.91,.022],[x,.455,z]);
  shelf.b(black,[.54,.018,.02],[0,.53,.029]);const bookcase=shelf.done('Printer steel and rustic oak bookshelf');bookcase.scale.set(1,.76/.903,1.10);root.add(west(bookcase,-1.205));
- // Distinct books, photographed spine graphics, individual page blocks and covers.
+ // Distinct books, photographed spines, catalog cover artwork and individual page blocks.
  // Explicit spine indices keep each photograph attached to its book when the order changes.
  // Photo 10 contains two yellow spines; split its UVs and the original combined width.
  const books: readonly [name:string,width:number,height:number,color:string,spine:number,crop?:readonly [offset:number,width:number]][]=[
@@ -81,10 +82,12 @@ export async function build(ctx:BuildContext){
   b.b(material('#d8d2bf',.93),[w-.003,bh-.006,.20],[0,bh/2,.235]);
   for(const xx of[-w/2,w/2])b.b(material(color,.75),[.0018,bh,.209],[xx,bh/2,.235]);
   b.r(material(color,.7),[w,bh,.004],[0,bh/2,.341],.001);
-  const map=await loadMap(`book-${String(spine).padStart(2,'0')}.webp`);
+  const [map,cover]=await Promise.all([loadMap(`book-${String(spine).padStart(2,'0')}.webp`),loadMap(officeBooks[name].cover)]);
   if(crop){map.offset.x=crop[0];map.repeat.x=crop[1];}
   decal(b,w*.98,bh*.98,map,[0,bh/2,.344]);
-  const g=b.done(name);g.userData.knolling={category:'Books'};g.rotation.z=i<2?.045:0;
+  decal(b,.209,bh,cover,[w/2+.0012,bh/2,.235],[0,Math.PI/2,0]);
+  // The front cover is on local +X; lay that face upward in every arrangement.
+  const g=b.done(name);g.userData.knolling={category:'Books',rotation:[0,0,Math.PI/2]};g.rotation.z=i<2?.045:0;
   root.add(west(g,-1.205+x+w/2,.294));x+=w;
  }
  return root;

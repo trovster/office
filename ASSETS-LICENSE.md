@@ -14,6 +14,6 @@ The 19 book covers in `public/office/books/` are downloaded from the book pages 
 
 The four generic wood/carpet material maps in `public/textures/` came from the original project’s material collection, which credits Poly Haven and ambientCG. Those upstream material licenses continue to apply. The original project did not include a complete per-file provenance ledger.
 
-The default Reality window view uses four prepared, perspective-corrected exterior-only crops from the room capture. The full source photographs remain private. Garden, Countryside and Sky scenery is generated for this project. `public/og-image.png` is rendered from this project’s knolling geometry and textures.
+The default Reality window view uses four prepared, perspective-corrected exterior-only crops from the room capture. The full source photographs remain private. Garden, Countryside and Sky scenery is generated for this project. `public/og-image.png`, `public/story-image.png` and `public/square-image.png` are rendered from this project’s knolling geometry and textures.
 
 The MacBook, Nest Hub, iPod Mini, Dyson TP04, LEGO faces/uniforms and cloth refinements use editable geometry and code-generated surface details. Product reference photographs and comparison renders used during refinement remain in the ignored local capture directory. They are not runtime assets.

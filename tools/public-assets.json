@@ -1,5 +1,5 @@
 {
-  "description": "Prepared material/artwork textures, book covers, four exterior-only Reality window crops, a rendered social preview, and site metadata. Original full capture photographs and scan data must never be added.",
+  "description": "Prepared material/artwork textures, book covers, four exterior-only Reality window crops, rendered OG, Story and square social images, and site metadata. Original full capture photographs and scan data must never be added.",
   "files": [
     "public/.nojekyll",
     "public/CNAME",
@@ -77,6 +77,8 @@
     "public/office/workstation/sticker-board.webp",
     "public/og-image.png",
     "public/robots.txt",
+    "public/square-image.png",
+    "public/story-image.png",
     "public/textures/carpet_diff.webp",
     "public/textures/carpet_nor.jpg",
     "public/textures/oak_diff.webp",

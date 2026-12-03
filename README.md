@@ -71,7 +71,7 @@ Run `npm run test:room` to check walking controls, collision against walls and o
 | `src/environment.ts` | Sun and window controls |
 | `public/` | Selected runtime textures, scenery and site metadata |
 | `tools/audit-public.mjs` | Checks the explicit public asset list and deployment output |
-| `tools/render-og.ts` | Generates the social preview from the actual knolling model |
+| `tools/render-og.ts` | Generates OG, Story and square social images from the actual knolling model |
 | `.github/workflows/pages.yml` | Build and GitHub Pages deployment |
 
 The model uses metres, +Y up and a floor at Y=0. The room identifier is `office`.
@@ -88,18 +88,25 @@ Reality uses four prepared, perspective-corrected crops showing only the exterio
 
 The 110 physical assemblies appear as 104 logical items after combining the Ghostbusters figures and car, and the Luxo Jr. lamp and ball. Small fixtures and supports remain modeled but omit labels. Sunlight passes through the measured window opening; the architectural shadow shell remains active when camera cutaways hide walls.
 
-To regenerate `public/og-image.png`, start the dev viewer, then run this in its browser console:
+Social images share the same branding and use the actual knolling model:
+
+- `public/og-image.png`: 1200 × 630.
+- `public/story-image.png`: 1080 × 1920, with the arrangement turned to fill the portrait panel.
+- `public/square-image.png`: 1200 × 1200.
+
+To regenerate an image, start the dev viewer, then run this in its browser console, setting `format` to `'og'`, `'story'` or `'square'`:
 
 ```js
-const { renderOg } = await import('/tools/render-og.ts');
-const blob = await renderOg(window.__office.room);
+const { renderSocialImage } = await import('/tools/render-og.ts');
+const format = 'og';
+const blob = await renderSocialImage(window.__office.room, format);
 const link = document.createElement('a');
 link.href = URL.createObjectURL(blob);
-link.download = 'og-image.png';
+link.download = `${format}-image.png`;
 link.click();
 ```
 
-Save the downloaded image as `public/og-image.png`.
+Save the downloaded image in `public/`.
 
 ## GitHub Pages
 

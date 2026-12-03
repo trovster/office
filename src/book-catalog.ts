@@ -1,6 +1,4 @@
-/** Photographed book editions. ISBNs and trovster links are verified public records.
- * The two independently published drawing collections use verified author links;
- * their ISBNs have not been verified, so none is supplied. */
+/** Photographed book editions. ISBNs and trovster links are verified public records. */
 export const officeBooks: Record<string, { title: string; isbn?: string; link: string }> = {
   "To Infinity and Beyond!": {
     "title": "To Infinity and Beyond!: The Story of Pixar Animation Studios",
@@ -57,6 +55,11 @@ export const officeBooks: Record<string, { title: string; isbn?: string; link: s
     "isbn": "9780956174017",
     "link": "https://www.trovster.com/books/9780956174017/a-practical-guide-to-designing-for-the-web"
   },
+  "10 Years of Daily Drawings": {
+    "title": "10 Years of Daily Drawings",
+    "isbn": "9781987539042",
+    "link": "https://www.trovster.com/books/9781987539042/10-years-of-daily-drawings"
+  },
   "Above the Fold": {
     "title": "Above the Fold: Understanding the Principles of Successful Web Site Design",
     "isbn": "9781440308420",
@@ -74,11 +77,11 @@ export const officeBooks: Record<string, { title: string; isbn?: string; link: s
   },
   "1000 Days of Drawing": {
     "title": "1000 Days of Drawing",
-    "link": "https://chrispiascik.myshopify.com/products/1000-days-of-drawing-e-book"
+    "link": "https://www.trovster.com/books/qku9a9/1000-days-of-drawing"
   },
   "Another 1000 Days": {
     "title": "Another 1000 Days of Drawing",
-    "link": "https://chrispiascik.myshopify.com/products/another-1000-days-of-drawing"
+    "link": "https://www.trovster.com/books/t6uqge/another-1000-days-of-drawing"
   },
   "This Is For Everyone": {
     "title": "This Is for Everyone",

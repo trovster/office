@@ -82,7 +82,7 @@ Runtime artwork and colour textures use WebP at their original dimensions, encod
 
 Reality uses four prepared, perspective-corrected crops showing only the exterior through the glass. These small runtime textures are intentionally public; the original full room photographs stay private. The social preview is a render of the model, with no source photograph embedded.
 
-The 109 physical assemblies appear as 103 logical items after combining the Ghostbusters figures and car, and the Luxo Jr. lamp and ball. Small fixtures and supports remain modeled but omit labels. Sunlight passes through the measured window opening; the architectural shadow shell remains active when camera cutaways hide walls.
+The 110 physical assemblies appear as 104 logical items after combining the Ghostbusters figures and car, and the Luxo Jr. lamp and ball. Small fixtures and supports remain modeled but omit labels. Sunlight passes through the measured window opening; the architectural shadow shell remains active when camera cutaways hide walls.
 
 To regenerate `public/og-image.png`, start the dev viewer, then run this in its browser console:
 

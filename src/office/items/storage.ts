@@ -52,8 +52,40 @@ export async function build(ctx:BuildContext){
  for(const x of[-.269,.269])for(const z of[.029,.403])shelf.b(black,[.022,.91,.022],[x,.455,z]);
  shelf.b(black,[.54,.018,.02],[0,.53,.029]);const bookcase=shelf.done('Printer steel and rustic oak bookshelf');bookcase.scale.set(1,.76/.903,1.10);root.add(west(bookcase,-1.205));
  // Distinct books, photographed spine graphics, individual page blocks and covers.
- const books=[['To Infinity and Beyond!',.035,.375,'#b5cb70'],['Alternative Movie Posters',.026,.34,'#c8ad85'],['Artitude',.041,.35,'#25282c'],['The History of Bond',.025,.322,'#1d2531'],['The Antler Boy',.024,.324,'#e9e5da'],['Draplin Design Co.',.045,.322,'#20282d'],['Logos That Last',.032,.32,'#d96430'],['Threadless',.026,.31,'#294359'],['Steve Jobs',.061,.301,'#e9e6da'],['Hardboiled Web Design',.027,.282,'#47413b'],['A Practical Guide to Designing',.034,.282,'#dccb42'],['Above the Fold',.027,.273,'#253d49'],['Rework',.024,.272,'#b9b9b4'],['Remote',.026,.267,'#e6e1d4'],['1000 Days of Drawing',.024,.267,'#2c596e'],['Another 1000 Days',.024,.267,'#be4c65'],['This Is For Everyone',.032,.27,'#a5c9b5'],['A City on Mars',.034,.27,'#243642']] as const;
+ // Explicit spine indices keep each photograph attached to its book when the order changes.
+ // Photo 10 contains two yellow spines; split its UVs and the original combined width.
+ const books: readonly [name:string,width:number,height:number,color:string,spine:number,crop?:readonly [offset:number,width:number]][]=[
+  ['To Infinity and Beyond!',.035,.375,'#b5cb70',0],
+  ['Alternative Movie Posters',.026,.34,'#c8ad85',1],
+  ['Artitude',.041,.35,'#25282c',2],
+  ['The History of Bond',.025,.322,'#1d2531',3],
+  ['The Antler Boy',.024,.324,'#e9e5da',4],
+  ['Draplin Design Co.',.045,.322,'#20282d',5],
+  ['Logos That Last',.032,.32,'#d96430',6],
+  ['Threadless',.026,.31,'#294359',7],
+  ['Steve Jobs',.061,.301,'#e9e6da',8],
+  ['Hardboiled Web Design',.027,.282,'#47413b',9],
+  ['A Practical Guide to Designing',.023,.282,'#dccb42',10,[0,.68]],
+  ['10 Years of Daily Drawings',.011,.282,'#dccb42',10,[.68,.32]],
+  ['Above the Fold',.027,.273,'#253d49',11],
+  ['Rework',.024,.272,'#b9b9b4',12],
+  ['Remote',.026,.267,'#e6e1d4',13],
+  ['1000 Days of Drawing',.024,.267,'#2c596e',14],
+  ['Another 1000 Days',.024,.267,'#be4c65',15],
+  ['This Is For Everyone',.032,.27,'#a5c9b5',16],
+  ['A City on Mars',.034,.27,'#243642',17],
+ ];
  const total=books.reduce((a,b)=>a+b[1],0);let x=-total/2;
- for(let i=0;i<books.length;i++){const[name,w,bh,color]=books[i],b=new K();b.b(material('#d8d2bf',.93),[w-.003,bh-.006,.20],[0,bh/2,.235]);for(const xx of[-w/2,w/2])b.b(material(color,.75),[.0018,bh,.209],[xx,bh/2,.235]);b.r(material(color,.7),[w,bh,.004],[0,bh/2,.341],.001);decal(b,w*.98,bh*.98,await loadMap(`book-${String(i).padStart(2,'0')}.webp`),[0,bh/2,.344]);const g=b.done(name);g.userData.knolling={category:'Books'};g.rotation.z=i<2?.045:0;root.add(west(g,-1.205+x+w/2,.294));x+=w;}
+ for(let i=0;i<books.length;i++){
+  const[name,w,bh,color,spine,crop]=books[i],b=new K();
+  b.b(material('#d8d2bf',.93),[w-.003,bh-.006,.20],[0,bh/2,.235]);
+  for(const xx of[-w/2,w/2])b.b(material(color,.75),[.0018,bh,.209],[xx,bh/2,.235]);
+  b.r(material(color,.7),[w,bh,.004],[0,bh/2,.341],.001);
+  const map=await loadMap(`book-${String(spine).padStart(2,'0')}.webp`);
+  if(crop){map.offset.x=crop[0];map.repeat.x=crop[1];}
+  decal(b,w*.98,bh*.98,map,[0,bh/2,.344]);
+  const g=b.done(name);g.userData.knolling={category:'Books'};g.rotation.z=i<2?.045:0;
+  root.add(west(g,-1.205+x+w/2,.294));x+=w;
+ }
  return root;
 }

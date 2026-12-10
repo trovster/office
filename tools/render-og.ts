@@ -9,8 +9,9 @@ export type SocialImageFormat = 'og' | 'story' | 'square';
 
 const layouts = {
   og: {
-    width: 1200, height: 630, panel: [320, 16, 864, 598],
-    icon: [44, 194, 2.2], title: [44, 310, 50], rule: [44, 339, 40, 2], url: [44, 383, 14], portrait: false,
+    // Match Laceby's 76px left text boundary; inset the knolling panel on every side.
+    width: 1200, height: 630, panel: [440, 56, 704, 518],
+    icon: [76, 194, 2.2], title: [76, 310, 50], rule: [76, 339, 40, 2], url: [76, 383, 14], portrait: false,
   },
   story: {
     width: 1080, height: 1920, panel: [56, 392, 968, 1472],

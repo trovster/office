@@ -17,7 +17,9 @@ The project is prepared for [office.trovster.com](https://office.trovster.com), 
 
 Room and Knolling share one WebGL renderer. Inactive room post-processing buffers are released while browsing Knolling or My Gear. On touch devices, Knolling caps its rendering pixel ratio at 1 and uses a smaller shadow map to reduce GPU memory use.
 
-On first load, the untextured room box appears before any item modules or textures load. The reading chair, office chair, desk and dresser come next, followed by the bookcase, architectural details and remaining objects. The viewer paints between completed assemblies and allows orbiting while loading. A small progress indicator stays below the room; full lighting, reflections and rendering quality are applied at the end. Walking, labels and alternate views become available once the room is complete.
+On first load, the untextured room box appears before any item modules or textures load. Cached low-poly versions of all 110 assemblies fill the room next, starting with the reading chair, office chair, desk and dresser. This preview uses about 59,000 triangles rather than the full scene's 1.8 million. Each preview stays visible until its detailed model is ready, then is replaced and its GPU buffers are released. The viewer paints between completed assemblies and allows orbiting while loading. A small progress indicator stays below the room; full lighting, reflections and rendering quality are applied at the end. Walking, labels and alternate views become available once the room is complete.
+
+The detailed reading chair uses about 44,000 triangles, down from 778,000. Its upholstery grid concentrates vertices around the five back tufts; rounded edges, seams and feet use fewer segments. The preview generator allows 4,050 triangles per large assembly and 900 per smaller assembly.
 
 Drag to orbit, right-drag to pan and scroll or pinch to zoom. Click or tap an object to inspect it; double-click in Room to zoom in. Hold Option/Alt while dragging for faster movement. Use the view buttons across the top. Smaller screens can zoom into individual items and use Fit all to return to the complete knolling arrangement.
 
@@ -54,6 +56,8 @@ Open <http://127.0.0.1:5189/>. The deployable site is in `dist/`.
 Run `npm run test:knolling` to check renderer reuse, touch rendering limits, arrangement changes, cleanup and recovery after WebGL context loss. These tests use a simulated DOM and renderer; they do not replace testing Safari on a physical iOS device.
 
 Run `npm run test:room` to check walking controls, collision against walls and objects, crouching clearance, jumping and landing, item selection after batching, and layout measurements. It also checks that the room box appears before assets load, furniture loads first, and the viewer can pause construction between assemblies. It walks 32 routes through the complete office geometry; texture loading and drawing are stubbed for this check.
+
+After editing an item's geometry, run `npm run generate:previews` and commit the updated `src/office/preview-models.json`. The generator reduces the authored geometry to coarse coloured meshes; it uses no capture photographs or private source assets. Preview geometry loads in a separate chunk after the room box is visible and needs no textures. Tests check that every assembly has a preview, replacements never overlap, filters are respected and discarded preview resources are released.
 
 ## Project structure
 

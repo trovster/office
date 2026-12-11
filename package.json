@@ -24,6 +24,7 @@
     "check": "tsc --noEmit",
     "test:knolling": "node --test tests/knolling.test.mjs",
     "test:room": "node --test tests/room-controls.test.mjs",
+    "generate:previews": "node tools/generate-previews.mjs",
     "audit": "node tools/audit-public.mjs"
   },
   "dependencies": {

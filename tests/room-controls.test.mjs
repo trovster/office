@@ -174,7 +174,42 @@ test('layout area comes from the measured polygon, with square-foot conversion',
   assert.equal(layoutMeasurements([[0, 0], [2, 0], [2, 1], [1, 1], [1, 2], [0, 2]]).area, 3);
 });
 
-test('the office publishes its box before textures, prioritises furniture, then stays collision-free across 32 routes', async () => {
+test('cached previews respect module filters and replace only completed items, releasing their GPU resources', async () => {
+  const { createOfficePreviews } = await server.ssrLoadModule('/src/office/previews.ts');
+  const group = new THREE.Group(), walls = Array.from({ length: 4 }, () => ({ group: new THREE.Group() }));
+  group.add(...walls.map(wall => wall.group));
+  const room = { group, walls }, previews = createOfficePreviews(room, new Set(['workstation']));
+  const frames = previews.show(); frames.next();
+  assert.ok(group.getObjectByName('preview:Secretlab MAGNUS Pro Desk'), 'large furniture appears in the first batch');
+  for (const _ of frames) { /* Complete the remaining preview batches. */ }
+  const meshes = []; group.traverse(object => { if (object.userData.preview) meshes.push(object); });
+  assert.ok(meshes.length > 10);
+  assert.ok(group.getObjectByName('preview:LG 27UK850 Monitor and Articulated Arm'));
+  assert.ok(!group.getObjectByName('preview:Gray wingback reading chair'));
+  assert.ok(!group.getObjectByName('preview:Oak-topped fluted credenza'));
+  assert.equal(snapshotItems({ group, walls: [] }).length, 0, 'previews never enter the real inventory');
+  const disposed = new Map(); let materialsDisposed = 0;
+  for (const mesh of meshes) {
+    disposed.set(mesh.geometry, 0);
+    mesh.geometry.addEventListener('dispose', () => disposed.set(mesh.geometry, disposed.get(mesh.geometry) + 1));
+    assert.ok(mesh.geometry.index.count > 0);
+  }
+  meshes[0].material.addEventListener('dispose', () => materialsDisposed++);
+  const real = new THREE.Mesh(new THREE.BoxGeometry(.7, .89, 1.5), new THREE.MeshBasicMaterial());
+  real.name = 'Secretlab MAGNUS Pro Desk'; real.userData.physics = { type: 'static' }; group.add(real);
+  previews.replaceCompleted();
+  assert.ok(!group.getObjectByName('preview:Secretlab MAGNUS Pro Desk'));
+  assert.equal(group.getObjectByName(real.name), real);
+  assert.ok(group.getObjectByName('preview:LG 27UK850 Monitor and Articulated Arm'), 'other previews remain until their full model arrives');
+  assert.equal([...disposed.values()].reduce((sum, value) => sum + value, 0), 1);
+  assert.equal(materialsDisposed, 0, 'other previews still share the material');
+  previews.dispose();
+  assert.ok([...disposed.values()].every(count => count === 1));
+  assert.equal(materialsDisposed, 1);
+  assert.equal(group.getObjectByName(real.name), real);
+});
+
+test('the office shows low-poly items before fidelity upgrades, then stays collision-free across 32 routes', async () => {
   // Only texture loading and 2D drawing are replaced. All authored room geometry,
   // transforms, instancing, floor bounds and collision queries run unchanged.
   const noop = () => {};
@@ -191,15 +226,24 @@ test('the office publishes its box before textures, prioritises furniture, then 
   try {
     const { office } = await server.ssrLoadModule('/src/office/index.ts');
     const first = Promise.withResolvers(), resume = Promise.withResolvers();
-    const stages = [], additions = [], seen = new Set();
+    const stages = [], additions = [], seen = new Set(), previewGeometry = new Set(), disposedPreviews = new Set();
     const build = office.build({ onProgress(room, message) {
-      const names = []; let books = 0;
+      const names = [], previews = []; let books = 0, previewTriangles = 0;
       room.group.traverse(object => {
         if (['static', 'dynamic'].includes(object.userData.physics?.type)) names.push(object.name);
         if (object.userData.knolling?.category === 'Books') books++;
+        if (object.userData.preview) {
+          previews.push(object.name.slice('preview:'.length));
+          previewTriangles += object.geometry.index.count / 3;
+          if (!previewGeometry.has(object.geometry)) {
+            previewGeometry.add(object.geometry);
+            object.geometry.addEventListener('dispose', () => disposedPreviews.add(object.geometry));
+          }
+        }
       });
+      assert.ok(previews.every(name => !names.includes(name)), 'previews and detailed models never overlap at publication');
       for (const name of names) if (!seen.has(name)) { additions.push(name); seen.add(name); }
-      stages.push({ room, message, names, books, textures: textureRequests.length });
+      stages.push({ room, message, names, previews, previewTriangles, books, textures: textureRequests.length });
       if (stages.length === 1) { first.resolve(room); return resume.promise; }
     } });
     const boxRoom = await first.promise;
@@ -214,6 +258,13 @@ test('the office publishes its box before textures, prioritises furniture, then 
     resume.resolve();
     const room = await build, player = new Walker(createWalkWorld(room));
     assert.ok(stages.every(stage => stage.room === room), 'assemblies extend the already displayed room');
+    const coarse = stages.find(stage => stage.previews.length === 110);
+    assert.ok(coarse, 'every authored assembly has a low-poly preview');
+    assert.equal(coarse.names.length, 0, 'all previews appear before building any detailed items');
+    assert.equal(coarse.textures, 0, 'the complete low-poly scene needs no textures');
+    assert.ok(coarse.previewTriangles >= 58500 && coarse.previewTriangles <= 67500, 'richer previews stay within the loading budget');
+    assert.equal(stages.at(-1).previews.length, 0, 'no placeholders remain in the final scene');
+    assert.equal(disposedPreviews.size, previewGeometry.size, 'replaced preview buffers are released');
     assert.deepEqual(additions.slice(0, 4), [
       'Gray wingback reading chair', 'Herman Miller Aeron Chair Polished Aluminium',
       'Secretlab MAGNUS Pro Desk', 'Oak-topped fluted credenza',
@@ -225,6 +276,40 @@ test('the office publishes its box before textures, prioritises furniture, then 
     const controller = new AbortController(), requestsBeforeAbort = textureRequests.length;
     await assert.rejects(office.build({ signal: controller.signal, onProgress() { controller.abort(); } }), { name: 'AbortError' });
     assert.equal(textureRequests.length, requestsBeforeAbort, 'a cancelled build stops before loading more assets');
+    const previewController = new AbortController(); let cancelledRoom, cancelledBuffers = 0, disposedBuffers = 0;
+    await assert.rejects(office.build({ signal: previewController.signal, onProgress(partial) {
+      partial.group.traverse(object => {
+        if (object.userData.preview) {
+          cancelledBuffers++;
+          object.geometry.addEventListener('dispose', () => disposedBuffers++);
+        }
+      });
+      if (cancelledBuffers) { cancelledRoom = partial; previewController.abort(); }
+    } }), { name: 'AbortError' });
+    assert.ok(cancelledBuffers > 0);
+    assert.equal(disposedBuffers, cancelledBuffers, 'cancelling a partially displayed preview releases its buffers');
+    cancelledRoom.group.traverse(object => assert.ok(!object.userData.preview, 'cancelled previews are detached'));
+    assert.equal(textureRequests.length, requestsBeforeAbort);
+    const chair = room.group.getObjectByName('Gray wingback reading chair').clone();
+    chair.position.set(0, 0, 0); chair.rotation.set(0, 0, 0); chair.updateMatrixWorld(true);
+    let chairTriangles = 0;
+    chair.traverse(object => { if (object.isMesh) chairTriangles += (object.geometry.index?.count ?? object.geometry.attributes.position.count) / 3; });
+    assert.ok(chairTriangles < 50000, 'the reading chair stays below 50,000 triangles');
+    const chairBounds = new THREE.Box3().setFromObject(chair, true), chairSize = chairBounds.getSize(new THREE.Vector3());
+    [.82, 1.01, .96].forEach((dimension, axis) => assert.ok(Math.abs(chairSize.getComponent(axis) - dimension) < .00001));
+    assert.ok(Math.abs(chairBounds.min.y) < .00001, 'the four feet retain floor contact');
+    const seatBounds = new THREE.Box3().setFromObject(chair.getObjectByName('Removable softly crowned seat cushion'), true);
+    assert.ok(Math.abs(seatBounds.max.y - .45) < .00001, 'the seat keeps its measured height');
+    const back = chair.getObjectByName('Reclining back upholstery with five pulled tufts'), tuftRay = new THREE.Raycaster();
+    const buttons = chair.children.filter(object => object.name === 'Fabric covered recessed back button');
+    assert.equal(buttons.length, 5);
+    for (const button of buttons) {
+      const depth = [-.035, 0, .035].map(offset => {
+        tuftRay.set(new THREE.Vector3(button.position.x + offset, button.position.y, 2), new THREE.Vector3(0, 0, -1));
+        const hit = tuftRay.intersectObject(back, false)[0]; assert.ok(hit); return hit.point.z;
+      });
+      assert.ok((depth[0] + depth[2]) / 2 - depth[1] > .015, 'cloth still pulls inward around every back button');
+    }
     assert.ok(player.spawn(new THREE.Vector3(-.35, 0, 1.05))); assertClear(player);
     for (const crouch of [false, true]) for (let heading = 0; heading < 16; heading++) {
       assert.ok(player.spawn(new THREE.Vector3(-.35, 0, 1.05))); player.jump();

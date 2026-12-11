@@ -45,16 +45,29 @@ export function createStrandmon(): THREE.Group {
     for (let i = 0; i < p.count; i++) uv.push(plane === 'zy' ? p.getZ(i) : p.getX(i), plane === 'xz' ? p.getZ(i) : p.getY(i));
     g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); return g;
   };
-  const subdividePanels=(geometry:THREE.BufferGeometry,level:number,axis:'z'|'all'='z')=>{
-    const input=geometry.index?geometry.toNonIndexed():geometry,p=input.getAttribute('position'),positions:number[]=[];
-    const push=(a:THREE.Vector3,b:THREE.Vector3,c:THREE.Vector3,n:number)=>{if(!n){for(const v of [a,b,c])positions.push(v.x,v.y,v.z);return;}const ab=a.clone().add(b).multiplyScalar(.5),bc=b.clone().add(c).multiplyScalar(.5),ca=c.clone().add(a).multiplyScalar(.5);push(a,ab,ca,n-1);push(ab,b,bc,n-1);push(ca,bc,c,n-1);push(ab,bc,ca,n-1);};
-    for(let i=0;i<p.count;i+=3){const a=V(p.getX(i),p.getY(i),p.getZ(i)),b=V(p.getX(i+1),p.getY(i+1),p.getZ(i+1)),c=V(p.getX(i+2),p.getY(i+2),p.getZ(i+2)),flat=Math.abs(a.z-b.z)+Math.abs(a.z-c.z)<1e-7||(axis==='all'&&(Math.abs(a.x-b.x)+Math.abs(a.x-c.x)<1e-7||Math.abs(a.y-b.y)+Math.abs(a.y-c.y)<1e-7));push(a,b,c,flat?level:0);}
-    if(input!==geometry)input.dispose();geometry.dispose();const raw=new THREE.BufferGeometry();raw.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));const result=mergeVertices(raw,1e-6);raw.dispose();return result;
+  const subdividePanels = (geometry: THREE.BufferGeometry, level: number, axis: 'z' | 'all' = 'z') => {
+    const input = geometry.index ? geometry.toNonIndexed() : geometry, p = input.getAttribute('position'), positions: number[] = [];
+    const push = (a: THREE.Vector3, b: THREE.Vector3, c: THREE.Vector3, depth: number) => {
+      if (!depth) { for (const point of [a, b, c]) positions.push(point.x, point.y, point.z); return; }
+      const ab = a.clone().add(b).multiplyScalar(.5), bc = b.clone().add(c).multiplyScalar(.5), ca = c.clone().add(a).multiplyScalar(.5), next = depth - 1;
+      push(a, ab, ca, next); push(ab, b, bc, next); push(ca, bc, c, next); push(ab, bc, ca, next);
+    };
+    for (let i = 0; i < p.count; i += 3) {
+      const a = V(p.getX(i), p.getY(i), p.getZ(i)), b = V(p.getX(i + 1), p.getY(i + 1), p.getZ(i + 1)), c = V(p.getX(i + 2), p.getY(i + 2), p.getZ(i + 2));
+      const flat = Math.abs(a.z - b.z) + Math.abs(a.z - c.z) < 1e-7 || (axis === 'all' && (Math.abs(a.x - b.x) + Math.abs(a.x - c.x) < 1e-7 || Math.abs(a.y - b.y) + Math.abs(a.y - c.y) < 1e-7));
+      push(a, b, c, flat ? level : 0);
+    }
+    if (input !== geometry) input.dispose();
+    geometry.dispose();
+    const raw = new THREE.BufferGeometry(); raw.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+    const result = mergeVertices(raw, 1e-6); raw.dispose(); return result;
   };
-  const rounded = (name: string, size: P, radius: number, material: THREE.Material, position: P) => add(name, setPhysicalUV(new RoundedBoxGeometry(...size, 12, radius)), material, position);
+  // Rounded profiles need only a few segments; broad panels retain subdivisions for their deformations.
+  const rounded = (name: string, size: P, radius: number, material: THREE.Material, position: P) => add(name, setPhysicalUV(new RoundedBoxGeometry(...size, 3, radius)), material, position);
   const cord = (name: string, points: THREE.Vector3[], radius = .0012, material: THREE.Material = welt, closed = false) => {
     const curve = new THREE.CatmullRomCurve3(points, closed, 'centripetal');
-    const g = new THREE.TubeGeometry(curve, Math.max(40, points.length * 10), radius, 8, closed); setPhysicalUV(g);
+    // Seam tessellation follows physical length, rather than multiplying already sampled points.
+    const g = new THREE.TubeGeometry(curve, Math.max(24, Math.min(128, Math.ceil(curve.getLength() / .015))), radius, 4, closed); setPhysicalUV(g);
     return add(name, g, material);
   };
   const buttons = [-.216, -.108, 0, .108, .216];
@@ -71,7 +84,30 @@ export function createStrandmon(): THREE.Group {
   };
   // The back is one closed, reclining upholstered volume. Its dimples deform
   // the cloth itself rather than placing five black circles on a flat panel.
-  const backGeo = subdividePanels(new RoundedBoxGeometry(.58, .605, .142, 24, .032), 7), bp = backGeo.getAttribute('position');
+  // A conforming panel grid is dense near the buttons and coarser over gently curved cloth.
+  // The boundary remains straight, joining the rounded edges without gaps after deformation.
+  const backBase = new RoundedBoxGeometry(.58, .605, .142, 6, .032);
+  const backInput = backBase.index ? backBase.toNonIndexed() : backBase, backPoints = backInput.getAttribute('position'), backPositions: number[] = [];
+  for (let i = 0; i < backPoints.count; i += 3) {
+    if ([0, 1, 2].every(offset => Math.abs(backPoints.getZ(i + offset) - .071) < 1e-6)) continue;
+    for (let offset = 0; offset < 3; offset++) backPositions.push(backPoints.getX(i + offset), backPoints.getY(i + offset), backPoints.getZ(i + offset));
+  }
+  const gridLines = (half: number, extra: number[]) => [...new Set([
+    ...Array.from({ length: 21 }, (_, i) => -half + i / 20 * half * 2), ...extra.filter(value => value > -half && value < half),
+  ])].sort((a, b) => a - b);
+  const tuftY = .655 - .6875, tuftScale = .89 + .11 * ((.655 - .385) / .605);
+  const backX = gridLines(.258, buttons.flatMap(x => [-.04, -.025, -.012, 0, .012, .025, .04].map(offset => (x + offset) / tuftScale)));
+  const backY = gridLines(.2705, [-.075, -.055, -.035, -.02, -.01, 0, .01, .02, .035, .055, .075].map(offset => tuftY + offset));
+  for (let row = 0; row < backY.length - 1; row++) for (let column = 0; column < backX.length - 1; column++) {
+    const a = [backX[column], backY[row], .071], b = [backX[column + 1], backY[row], .071];
+    const c = [backX[column], backY[row + 1], .071], d = [backX[column + 1], backY[row + 1], .071];
+    backPositions.push(...a, ...b, ...d, ...a, ...d, ...c);
+  }
+  if (backInput !== backBase) backInput.dispose();
+  backBase.dispose();
+  const backRaw = new THREE.BufferGeometry(); backRaw.setAttribute('position', new THREE.Float32BufferAttribute(backPositions, 3));
+  const backGeo = mergeVertices(backRaw, 1e-6); backRaw.dispose();
+  const bp = backGeo.getAttribute('position');
   for (let i = 0; i < bp.count; i++) {
     const ox = bp.getX(i), oy = bp.getY(i), oz = bp.getZ(i), y = oy + .6875, t = (y - .385) / .605;
     const x = ox * (.89 + .11 * t), front = backFront(x, y), face = THREE.MathUtils.smoothstep(oz, -.04, .065);
@@ -82,15 +118,15 @@ export function createStrandmon(): THREE.Group {
   backGeo.computeVertexNormals(); setPhysicalUV(backGeo); add('Reclining back upholstery with five pulled tufts', backGeo, fabric);
   for (const x of buttons) {
     const y = .655, z = backFront(x, y) + .004;
-    const g = new THREE.SphereGeometry(.0097, 32, 16); g.scale(1, 1, .24); setPhysicalUV(g);
+    const g = new THREE.SphereGeometry(.0097, 12, 8); g.scale(1, 1, .24); setPhysicalUV(g);
     add('Fabric covered recessed back button', g, fabric, [x, y, z]);
   }
   // Lower apron stays visibly separate from the removable seat cushion.
-  const apron = add('Soft rounded upholstered lower apron',subdividePanels(new RoundedBoxGeometry(.684,.235,.696,16,.056),4,'all'),fabric,[0,.2675,.116]);setPhysicalUV(apron.geometry);
+  const apron = add('Soft rounded upholstered lower apron',subdividePanels(new RoundedBoxGeometry(.684,.235,.696,4,.056),3,'all'),fabric,[0,.2675,.116]);setPhysicalUV(apron.geometry);
   const ap = apron.geometry.getAttribute('position');
   for(let i=0;i<ap.count;i++){const x=ap.getX(i),y=ap.getY(i),z=ap.getZ(i),front=THREE.MathUtils.smoothstep(z,.24,.33),puff=.012*Math.max(0,1-(x/.286)**2)**2*Math.max(0,1-(y/.0615)**2)**2*front;ap.setXYZ(i,x*(.94+.06*(y/.235+.5)),y,z+puff);} apron.geometry.computeVertexNormals();
   rounded('Recessed underside dust cover', [.61, .012, .59], .005, under, [0, .145, .102]);
-  const seatPositions: number[] = [], seatUV: number[] = [], seatIndices: number[] = [], ringSegments=128;
+  const seatPositions: number[] = [], seatUV: number[] = [], seatIndices: number[] = [], ringSegments=64;
   const outlines=new Map<number,THREE.Vector2[]>();
   const seatOutline=(a:number,inset:number)=>{let outline=outlines.get(inset);if(!outline){const w=.682-2*inset,d=.540-2*inset,r=.058-inset*.25,path=new THREE.Shape();path.moveTo(w/2-r,d/2);path.lineTo(-w/2+r,d/2);path.quadraticCurveTo(-w/2,d/2,-w/2,d/2-r);path.lineTo(-w/2,-d/2+r);path.quadraticCurveTo(-w/2,-d/2,-w/2+r,-d/2);path.lineTo(w/2-r,-d/2);path.quadraticCurveTo(w/2,-d/2,w/2,-d/2+r);path.lineTo(w/2,d/2-r);path.quadraticCurveTo(w/2,d/2,w/2-r,d/2);path.closePath();outline=path.getSpacedPoints(ringSegments);outline[ringSegments].copy(outline[0]);outlines.set(inset,outline);}const q=outline[Math.min(ringSegments,Math.round(a/(Math.PI*2)*ringSegments))],x=q.x*(.80+.20*(q.y+.27)/.54);return [x,q.y+.210];};
   const seatRings=[[.372,.025],[.375,.012],[.383,.002],[.425,0],[.439,.007],[.446,.024]];
@@ -122,7 +158,7 @@ export function createStrandmon(): THREE.Group {
   profile.closePath();
   // Shape coordinates are (-Z,Y); the extrusion is the padded side thickness.
   for (const side of [-1, 1]) {
-    const original = new THREE.ExtrudeGeometry(profile, { depth: .073, steps: 1, bevelEnabled: true, bevelSize: .020, bevelThickness: .020, bevelSegments: 10, curveSegments: 36 });
+    const original = new THREE.ExtrudeGeometry(profile, { depth: .073, steps: 1, bevelEnabled: true, bevelSize: .020, bevelThickness: .020, bevelSegments: 4, curveSegments: 16 });
     // Subdivide the large upholstered side faces before gently swelling them.
     // Bending only an extrusion's boundary leaves visible triangular facets.
     const source = original.getAttribute('position'), expanded: number[] = [];
@@ -131,7 +167,7 @@ export function createStrandmon(): THREE.Group {
       const ab=a.clone().add(b).multiplyScalar(.5),bc=b.clone().add(c).multiplyScalar(.5),ca=c.clone().add(a).multiplyScalar(.5);
       triangle(a,ab,ca,level-1);triangle(ab,b,bc,level-1);triangle(ca,bc,c,level-1);triangle(ab,bc,ca,level-1);
     };
-    for(let i=0;i<source.count;i+=3){const a=V(source.getX(i),source.getY(i),source.getZ(i)),b=V(source.getX(i+1),source.getY(i+1),source.getZ(i+1)),c=V(source.getX(i+2),source.getY(i+2),source.getZ(i+2));triangle(a,b,c,Math.abs(a.z-b.z)+Math.abs(a.z-c.z)<1e-7?3:0);}
+    for(let i=0;i<source.count;i+=3){const a=V(source.getX(i),source.getY(i),source.getZ(i)),b=V(source.getX(i+1),source.getY(i+1),source.getZ(i+1)),c=V(source.getX(i+2),source.getY(i+2),source.getZ(i+2));triangle(a,b,c,Math.abs(a.z-b.z)+Math.abs(a.z-c.z)<1e-7?2:0);}
     original.dispose();const raw=new THREE.BufferGeometry();raw.setAttribute('position',new THREE.Float32BufferAttribute(expanded,3));const g=mergeVertices(raw,1e-6);raw.dispose();
     const p = g.getAttribute('position');
     for (let i = 0; i < p.count; i++) {
@@ -155,7 +191,7 @@ export function createStrandmon(): THREE.Group {
     scrollFace.bezierCurveTo(.403,.590,.387,.574,.365,.576);
     scrollFace.bezierCurveTo(.372,.523,.376,.448,.371,.375);
     scrollFace.quadraticCurveTo(.326,.370,.282,.375);scrollFace.closePath();
-    const scrollGeo=subdividePanels(new THREE.ExtrudeGeometry(scrollFace,{depth:.047,bevelEnabled:true,bevelSize:.017,bevelThickness:.017,bevelSegments:16,curveSegments:48}),4),sgp=scrollGeo.getAttribute('position'),boundary=scrollFace.getSpacedPoints(160);
+    const scrollGeo=subdividePanels(new THREE.ExtrudeGeometry(scrollFace,{depth:.047,bevelEnabled:true,bevelSize:.017,bevelThickness:.017,bevelSegments:5,curveSegments:16}),2),sgp=scrollGeo.getAttribute('position'),boundary=scrollFace.getSpacedPoints(64);
     const edgeDistance=(x:number,y:number)=>{let distance=Infinity;for(let j=0;j<boundary.length-1;j++){const a=boundary[j],b=boundary[j+1],dx=b.x-a.x,dy=b.y-a.y,t=THREE.MathUtils.clamp(((x-a.x)*dx+(y-a.y)*dy)/(dx*dx+dy*dy),0,1);distance=Math.min(distance,Math.hypot(x-a.x-t*dx,y-a.y-t*dy));}return distance;};
     for(let i=0;i<sgp.count;i++){
       const x=sgp.getX(i),y=sgp.getY(i),z=sgp.getZ(i),edge=THREE.MathUtils.smoothstep(edgeDistance(x,y),0,.018),front=1-THREE.MathUtils.smoothstep(z,-.011,.005);
@@ -172,10 +208,10 @@ export function createStrandmon(): THREE.Group {
       V(side*.295,.379,.44),V(side*.294,.490,.44),V(side*.294,.566,.44),V(side*.297,.589,.44),
       V(side*.316,.612,.44),V(side*.346,.617,.44),V(side*.370,.604,.44),V(side*.370,.585,.44),V(side*.352,.579,.44),
     ],false,'centripetal'),frontRay=new THREE.Raycaster(),frontPoints:THREE.Vector3[]=[];
-    for(const q of scrollSeam.getPoints(120)){frontRay.set(V(q.x,q.y,2),V(0,0,-1));const hit=frontRay.intersectObject(scrollMesh,false)[0];if(hit)frontPoints.push(hit.point.clone().add(V(0,0,.0006)));}
+    for(const q of scrollSeam.getPoints(48)){frontRay.set(V(q.x,q.y,2),V(0,0,-1));const hit=frontRay.intersectObject(scrollMesh,false)[0];if(hit)frontPoints.push(hit.point.clone().add(V(0,0,.0006)));}
     const scrollWelt=cord('Surface fitted rolled arm scroll welt',frontPoints,.0007);scrollWelt.castShadow=false;
     // A broad, softly elliptical arm crown blends into the scroll and waist.
-    const armCurve=new THREE.CatmullRomCurve3([V(side*.342,.609,.398),V(side*.346,.605,.310),V(side*.339,.594,.190),V(side*.326,.590,.045),V(side*.313,.610,-.055)]),armP:number[]=[],armUV:number[]=[],armI:number[]=[],ar=48,an=96;
+    const armCurve=new THREE.CatmullRomCurve3([V(side*.342,.609,.398),V(side*.346,.605,.310),V(side*.339,.594,.190),V(side*.326,.590,.045),V(side*.313,.610,-.055)]),armP:number[]=[],armUV:number[]=[],armI:number[]=[],ar=12,an=32;
     for(let row=0;row<=an;row++){const t=row/an,q=armCurve.getPoint(t),rx=.036+.013*THREE.MathUtils.smoothstep(t,0,.28),ry=.026;for(let j=0;j<=ar;j++){const a=j/ar*Math.PI*2;armP.push(q.x+Math.cos(a)*rx,q.y+Math.sin(a)*ry,q.z);armUV.push(q.z,j/ar*.2);}}
     for(let row=0;row<an;row++)for(let j=0;j<ar;j++){const a=row*(ar+1)+j;armI.push(a,a+ar+1,a+1,a+1,a+ar+1,a+ar+2);}
     for(const end of [0,1]){const q=armCurve.getPoint(end),center=armP.length/3;armP.push(q.x,q.y,q.z);armUV.push(q.z,.1);const ring=end*an*(ar+1);for(let j=0;j<ar;j++)end?armI.push(center,ring+j+1,ring+j):armI.push(center,ring+j,ring+j+1);}
@@ -186,7 +222,7 @@ export function createStrandmon(): THREE.Group {
     // Only the arm/wing border is sewn; the old bottom outline had unsupported
     // segments. Project each sampled point onto the real padded side face.
     const seamCurve=new THREE.CatmullRomCurve3(seamPoints.slice(2,14));
-    for(const q of seamCurve.getPoints(180)){seamRay.set(V(side*2,q.y,q.z),V(-side,0,0));const hit=seamRay.intersectObject(sideMesh,false)[0];if(hit){run.push(hit.point.clone().add(V(side*.0007,0,0)));}else if(run.length){if(run.length>3)segments.push(run);run=[];}}if(run.length>3)segments.push(run);
+    for(const q of seamCurve.getPoints(72)){seamRay.set(V(side*2,q.y,q.z),V(-side,0,0));const hit=seamRay.intersectObject(sideMesh,false)[0];if(hit){run.push(hit.point.clone().add(V(side*.0007,0,0)));}else if(run.length){if(run.length>3)segments.push(run);run=[];}}if(run.length>3)segments.push(run);
     for(const points of segments)cord('Surface fitted continuous wing and arm welt',points,.0009);
 
     // The scroll welt and deformed gathers above replace the old floating
@@ -195,7 +231,7 @@ export function createStrandmon(): THREE.Group {
   }
   // An uninterrupted upholstered rear envelope joins the reclined back to
   // the lower chassis; it is not a floating rectangular cushion on the back.
-  const rearGeo=subdividePanels(new RoundedBoxGeometry(.586,.816,.045,24,.018),5),rp=rearGeo.getAttribute('position');
+  const rearGeo=subdividePanels(new RoundedBoxGeometry(.586,.816,.045,6,.018),3),rp=rearGeo.getAttribute('position');
   for(let i=0;i<rp.count;i++){const y=rp.getY(i)+.582,t=(y-.174)/.816,x=rp.getX(i)*(.90+.10*t),oz=rp.getZ(i),rear=-.247-.275*(y-.174),edgeFade=THREE.MathUtils.smoothstep(.275-Math.abs(rp.getX(i)),0,.018)*THREE.MathUtils.smoothstep(.390-Math.abs(rp.getY(i)),0,.018),bulge=.009*Math.sin(Math.PI*t)*Math.max(0,1-(x/.293)**2)*edgeFade*(1-THREE.MathUtils.smoothstep(oz,-.02,.02));rp.setXYZ(i,x,y,rear+.0225+oz-bulge);}
   rearGeo.computeVertexNormals();setPhysicalUV(rearGeo);add('Continuous upholstered rear back and lower envelope',rearGeo,fabric);
   const rearMesh=chair.getObjectByName('Continuous upholstered rear back and lower envelope') as THREE.Mesh;rearMesh.updateMatrixWorld(true);
@@ -208,15 +244,16 @@ export function createStrandmon(): THREE.Group {
   // every sole lies exactly on the floor even though the leg centerline splays.
   for (const x of [-1, 1]) for (const front of [false, true]) {
     const z = front ? .384 : -.317, bottomX = x * .307, topX = x * .286, bottomZ = z + (front ? .012 : -.014), topZ = z;
-    const points: number[] = [], uv: number[] = [], indices: number[] = [], radial = 48;
-    for (let row = 0; row <= 8; row++) {
-      const t = row / 8, radius = .014 + .010 * t, height=front?.154:.184;
+    // Both the taper and the splay are linear, so intermediate rings add no shape detail.
+    const points: number[] = [], uv: number[] = [], indices: number[] = [], radial = 12, rows = 1;
+    for (let row = 0; row <= rows; row++) {
+      const t = row / rows, radius = .014 + .010 * t, height=front?.154:.184;
       for (let j = 0; j <= radial; j++) { const a = j / radial * Math.PI * 2; points.push(THREE.MathUtils.lerp(bottomX, topX, t) + radius * Math.cos(a), .001 + height * t, THREE.MathUtils.lerp(bottomZ, topZ, t) + radius * Math.sin(a)); uv.push(j / radial, t); }
     }
-    for (let r = 0; r < 8; r++) for (let j = 0; j < radial; j++) { const a = r * (radial + 1) + j; indices.push(a, a + radial + 1, a + 1, a + 1, a + radial + 1, a + radial + 2); }
-    for (let j = 1; j < radial - 1; j++) { indices.push(0, j, j + 1); const a = 8 * (radial + 1); indices.push(a, a + j + 1, a + j); }
+    for (let r = 0; r < rows; r++) for (let j = 0; j < radial; j++) { const a = r * (radial + 1) + j; indices.push(a, a + radial + 1, a + 1, a + 1, a + radial + 1, a + radial + 2); }
+    for (let j = 1; j < radial - 1; j++) { indices.push(0, j, j + 1); const a = rows * (radial + 1); indices.push(a, a + j + 1, a + j); }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(points, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(indices); g.computeVertexNormals(); add(front ? 'Tapered front solid wood foot' : 'Tapered rear solid wood foot', g, wood);
-    add('Floor contact felt foot pad', new THREE.CylinderGeometry(.0135, .0135, .001, 32), felt, [bottomX, .0005, bottomZ]);
+    add('Floor contact felt foot pad', new THREE.CylinderGeometry(.0135, .0135, .001, 12), felt, [bottomX, .0005, bottomZ]);
   }
   // Account for millimetres of bevel/piping in the manufacturer's overall
   // measurements without leaving a transformed/nonuniform root in the editor.

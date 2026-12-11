@@ -40,10 +40,12 @@ export const office: RoomModule = {
         return optimized;
       },
     };
+    let previews: ReturnType<typeof import('./previews')['createOfficePreviews']> | undefined;
     let message = 'Building the room…';
     const checkpoint: NonNullable<BuildContext['checkpoint']> = async object => {
       options.signal?.throwIfAborted();
       if (object && !object.parent) group.add(object);
+      previews?.replaceCompleted();
       await options.onProgress?.(room, message);
       options.signal?.throwIfAborted();
     };
@@ -59,75 +61,86 @@ export const office: RoomModule = {
       const name = path.split('/').pop()!.replace('.ts', '');
       if (!name.startsWith('_') && (!only || only.includes(name)) && !hide?.includes(name)) selected.set(name, loader);
     }
-    const loaded = new Map<string, ItemModule>();
-    const complete = new Set<string>();
-    const load = async (name: string) => {
-      options.signal?.throwIfAborted();
-      const module = loaded.get(name) ?? await selected.get(name)!();
-      loaded.set(name, module); return module;
-    };
-    for (const name of furnitureOrder) {
-      if (!selected.has(name)) continue;
-      message = messages[name];
-      const module = await load(name);
-      const object = await (module.buildFurniture ?? module.build)(ctx);
-      object.name ||= name;
-      await checkpoint(object);
-      if (!module.buildFurniture) complete.add(name);
-    }
-    message = 'Adding room details and textures…';
-    await buildShell(shell, checkpoint);
-    const remaining = [...new Set([...detailOrder, ...selected.keys()])];
-    for (const name of remaining) {
-      if (!selected.has(name) || complete.has(name)) continue;
-      message = detailMessages[name] ?? 'Adding the finishing details…';
-      const module = await load(name);
-      const object = await module.build(ctx);
-      object.name ||= name;
-      await checkpoint(object);
-    }
-    // Keep related possessions together, while retaining each item's editable
-    // boundary and its canonical display face. Books and artwork tag themselves.
-    group.traverse(o=>{
-     if(!['static','dynamic'].includes(o.userData.physics?.type))return;
-     const options:KnollingOptions={...o.userData.knolling};
-     if(/Millennium Falcon|LEGO.*DeLorean/.test(o.name))options.rotation=[0,0,0];
-     else if(/credenza|bookshelf|Snake Plant|Trailing variegated ivy|longboard|lumbar cushion|White Munny/i.test(o.name))options.rotation=[-Math.PI/2,0,0];
-     options.category??=/credenza|bookshelf|Black and bamboo collectible display riser/i.test(o.name)?'Room fixtures'
-      :/filament (spool|reel)/i.test(o.name)?'Printer spools'
-      :/Bambu|SKADIS/i.test(o.name)?'Printing equipment'
-      :/LEGO|Ghostbusters|minifigure|Luxo yellow|Munny|Funko|Hot Wheels|OUTATIME|collectible display|DeLorean.*cradle|Falcon.*cradle/i.test(o.name)?'Collectibles'
-      :/guitar|longboard|Punk Rock Board/i.test(o.name)?'Guitars and boards'
-      :/MAGNUS Pro Desk|Aeron Chair|reading chair|dog bed|lumbar cushion/i.test(o.name)?'Furniture'
-      :/radiator|pendant|Nanoleaf|Socket|Mains Plug|Air Freshener|Dyson/i.test(o.name)?'Room fixtures'
-      :/Snake Plant|Trailing variegated ivy|Telstar/i.test(o.name)?'Plants and decor'
-      :'Desk equipment';
-     o.userData.knolling=options;
-    });
+    try {
+      if (options.onProgress) {
+        const { createOfficePreviews } = await import('./previews');
+        options.signal?.throwIfAborted();
+        previews = createOfficePreviews(room, new Set(selected.keys()));
+        message = 'Filling the room…';
+        for (const _ of previews.show()) await checkpoint();
+      }
+      const loaded = new Map<string, ItemModule>();
+      const complete = new Set<string>();
+      const load = async (name: string) => {
+        options.signal?.throwIfAborted();
+        const module = loaded.get(name) ?? await selected.get(name)!();
+        loaded.set(name, module); return module;
+      };
+      for (const name of furnitureOrder) {
+        if (!selected.has(name)) continue;
+        message = messages[name];
+        const module = await load(name);
+        const object = await (module.buildFurniture ?? module.build)(ctx);
+        object.name ||= name;
+        await checkpoint(object);
+        if (!module.buildFurniture) complete.add(name);
+      }
+      message = 'Adding room details and textures…';
+      await buildShell(shell, checkpoint);
+      const remaining = [...new Set([...detailOrder, ...selected.keys()])];
+      for (const name of remaining) {
+        if (!selected.has(name) || complete.has(name)) continue;
+        message = detailMessages[name] ?? 'Adding the finishing details…';
+        const module = await load(name);
+        const object = await module.build(ctx);
+        object.name ||= name;
+        await checkpoint(object);
+      }
+      // Keep related possessions together, while retaining each item's editable
+      // boundary and its canonical display face. Books and artwork tag themselves.
+      group.traverse(o=>{
+       if(!['static','dynamic'].includes(o.userData.physics?.type))return;
+       const options:KnollingOptions={...o.userData.knolling};
+       if(/Millennium Falcon|LEGO.*DeLorean/.test(o.name))options.rotation=[0,0,0];
+       else if(/credenza|bookshelf|Snake Plant|Trailing variegated ivy|longboard|lumbar cushion|White Munny/i.test(o.name))options.rotation=[-Math.PI/2,0,0];
+       options.category??=/credenza|bookshelf|Black and bamboo collectible display riser/i.test(o.name)?'Room fixtures'
+        :/filament (spool|reel)/i.test(o.name)?'Printer spools'
+        :/Bambu|SKADIS/i.test(o.name)?'Printing equipment'
+        :/LEGO|Ghostbusters|minifigure|Luxo yellow|Munny|Funko|Hot Wheels|OUTATIME|collectible display|DeLorean.*cradle|Falcon.*cradle/i.test(o.name)?'Collectibles'
+        :/guitar|longboard|Punk Rock Board/i.test(o.name)?'Guitars and boards'
+        :/MAGNUS Pro Desk|Aeron Chair|reading chair|dog bed|lumbar cushion/i.test(o.name)?'Furniture'
+        :/radiator|pendant|Nanoleaf|Socket|Mains Plug|Air Freshener|Dyson/i.test(o.name)?'Room fixtures'
+        :/Snake Plant|Trailing variegated ivy|Telstar/i.test(o.name)?'Plants and decor'
+        :'Desk equipment';
+       o.userData.knolling=options;
+      });
 
-    let reflection: THREE.MeshStandardMaterial | undefined;
-    group.traverse(o => {
-      if (!(o instanceof THREE.Mesh)) return;
-      for (const material of Array.isArray(o.material) ? o.material : [o.material]) {
-        if (material instanceof THREE.MeshStandardMaterial && ['laceby-prs-finish', 'laceby-prs-clearcoat'].includes(material.name)) {
-          material.color.set('#ffffff'); material.envMapIntensity = 1.2; reflection = material;
+      let reflection: THREE.MeshStandardMaterial | undefined;
+      group.traverse(o => {
+        if (!(o instanceof THREE.Mesh)) return;
+        for (const material of Array.isArray(o.material) ? o.material : [o.material]) {
+          if (material instanceof THREE.MeshStandardMaterial && ['laceby-prs-finish', 'laceby-prs-clearcoat'].includes(material.name)) {
+            material.color.set('#ffffff'); material.envMapIntensity = 1.2; reflection = material;
+          }
         }
-      }
-    });
-    const lamp = group.getObjectByName('Mathmos Telstar rocket lava lamp'), lampMaterials = new Set<THREE.Material>();
-    let lampChrome: THREE.MeshStandardMaterial | undefined;
-    lamp?.traverse(o => {
-      if (!(o instanceof THREE.Mesh)) return;
-      for (const material of Array.isArray(o.material) ? o.material : [o.material]) {
-        lampMaterials.add(material);
-        if (material instanceof THREE.MeshStandardMaterial && material.name === 'laceby-telstar-chrome') lampChrome = material;
-      }
-    });
-    const lampAt = lamp?.getWorldPosition(new THREE.Vector3()).add(new THREE.Vector3(.13, .25, 0));
-    Object.assign(room.environment, {
-      mirror: reflection, mirrorAt: [.78, 1.55, 1.17],
-      probes: lampChrome && lampAt ? [{ material: lampChrome, at: lampAt.toArray(), excludeMaterials: [...lampMaterials], intensity: 1.1 }] : [],
-    });
-    return room;
+      });
+      const lamp = group.getObjectByName('Mathmos Telstar rocket lava lamp'), lampMaterials = new Set<THREE.Material>();
+      let lampChrome: THREE.MeshStandardMaterial | undefined;
+      lamp?.traverse(o => {
+        if (!(o instanceof THREE.Mesh)) return;
+        for (const material of Array.isArray(o.material) ? o.material : [o.material]) {
+          lampMaterials.add(material);
+          if (material instanceof THREE.MeshStandardMaterial && material.name === 'laceby-telstar-chrome') lampChrome = material;
+        }
+      });
+      const lampAt = lamp?.getWorldPosition(new THREE.Vector3()).add(new THREE.Vector3(.13, .25, 0));
+      Object.assign(room.environment, {
+        mirror: reflection, mirrorAt: [.78, 1.55, 1.17],
+        probes: lampChrome && lampAt ? [{ material: lampChrome, at: lampAt.toArray(), excludeMaterials: [...lampMaterials], intensity: 1.1 }] : [],
+      });
+      return room;
+    } finally {
+      previews?.dispose();
+    }
   },
 };

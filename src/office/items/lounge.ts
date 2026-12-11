@@ -20,15 +20,25 @@ function dogBed(red:boolean){const g=new THREE.Group();const map=furTexture(red)
  // Raised fibres catch grazing window light; the fleece remains visibly soft from above.
  const hairMat=new THREE.LineBasicMaterial({color:red?'#99706c':'#7a8176',transparent:true,opacity:.32});const verts:number[]=[];let s=54;const rand=()=>{s=(s*16807)%2147483647;return s/2147483647;};for(let i=0;i<3200;i++){const side=rand()<.5?-1:1;const z=(rand()-.5)*.53;const x=side*(.19+(rand()-.5)*.07),y=.164+rand()*.018;verts.push(x,y,z,x+(rand()-.5)*.006,y+.002+rand()*.004,z+(rand()-.5)*.006);}const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(verts,3));g.add(new THREE.LineSegments(geo,hairMat));return g;}
 function nanoleaf(){const root=new THREE.Group();const face=new THREE.MeshStandardMaterial({color:'#e2e3da',roughness:.53,emissive:'#ffffff',emissiveIntensity:.025});rounded(root,[.224,2.17,.006],[0,1.115,0],face,.002);const lines:number[]=[];for(let i=0;i<12;i++){const y=.20+i*.169;const a=i%2===0?[-.11,y-.084,.004]:[-.11,y+.084,.004];const b=i%2===0?[.11,y+.084,.004]:[.11,y-.084,.004];lines.push(...a,...b);}const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(lines,3));root.add(new THREE.LineSegments(geo,new THREE.LineBasicMaterial({color:'#c8c9c0'})));return root;}
-export async function build(ctx:BuildContext){const root=new THREE.Group();const loader=new THREE.TextureLoader();const logoMap=await loader.loadAsync('/office/lounge/longboard-logo.webp');logoMap.colorSpace=THREE.SRGBColorSpace;logoMap.anisotropy=8;const pos=new THREE.Vector3(.505,0,1.033),yaw=-2.655;
+export function buildFurniture(_ctx:BuildContext){const root=new THREE.Group();const pos=new THREE.Vector3(.505,0,1.033),yaw=-2.655;
  const c=item(createStrandmon(),'Gray wingback reading chair');c.position.copy(pos);c.rotation.y=yaw;root.add(c);
+ return root;
+}
+export async function build(ctx:BuildContext){const root=new THREE.Group();const pos=new THREE.Vector3(.505,0,1.033),yaw=-2.655;
+ const logoMap=await new THREE.TextureLoader().loadAsync('/office/lounge/longboard-logo.webp');logoMap.colorSpace=THREE.SRGBColorSpace;logoMap.anisotropy=8;
  const cushion=item(stripePillow(),'Striped linen lumbar cushion');cushion.position.copy(new THREE.Vector3(0,.548983085,-.038589204).applyAxisAngle(v(0,1,0),yaw).add(pos));cushion.scale.set(.90,.42,1);cushion.rotation.order='YXZ';cushion.rotation.set(-.4,yaw,0);root.add(cushion);
+ await ctx.checkpoint?.(root);
  const board=item(skateboard(logoMap),'Two Bare Feet striped longboard');board.position.set(.215,0,1.384);board.scale.y=.985;// The deck faces northwest, but its long axis leans only toward the south wall.
  const boardUp=v(0,Math.cos(.24),Math.sin(.24));const boardFace=v(-Math.sin(.75),0,-Math.cos(.75));boardFace.addScaledVector(boardUp,-boardFace.dot(boardUp)).normalize();const boardRight=new THREE.Vector3().crossVectors(boardUp,boardFace).normalize();board.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(boardRight,boardUp,boardFace));board.updateMatrixWorld(true);let boardBounds=new THREE.Box3().setFromObject(board,true);board.position.y+=.001-boardBounds.min.y;board.position.z+=1.643-boardBounds.max.z;root.add(board);
+ await ctx.checkpoint?.(root);
  // Tuck the fan beside the Nanoleaf, beyond the wall-mounted filament reels.
  const fan=item(createDysonTP04(),'Dyson Pure Cool white silver purifier');fan.position.set(-.938,0,1.47);fan.rotation.y=Math.PI*.75;root.add(fan);
+ await ctx.checkpoint?.(root);
  const gray=item(dogBed(false),'Gray fleece dog bed');gray.position.set(.843,0,.257);gray.rotation.y=-.04;root.add(gray);
+ await ctx.checkpoint?.(root);
  const red=item(dogBed(true),'Burgundy fleece dog bed');red.position.set(.897,0,.833);red.rotation.y=-.06;root.add(red);
+ await ctx.checkpoint?.(root);
  const panels=item(nanoleaf(),'Nanoleaf triangular light panels');panels.rotation.y=Math.PI;panels.position.set(-.925,0,1.632);ctx.attachWall(3,panels);
+ await ctx.checkpoint?.(root);
  return root;
 }

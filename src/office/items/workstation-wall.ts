@@ -16,6 +16,7 @@ export async function build(ctx:BuildContext){
  const board=new THREE.Group();board.add(box(.42,.48,.006,mat('#cbc9bb'),0,.24,0));
  board.add(mesh(new THREE.PlaneGeometry(.416,.476),new THREE.MeshStandardMaterial({map,roughness:.46}),0,.24,.0031));
  board.position.set(1.046,.012,-.85);board.rotation.set(.025,-Math.PI/2,0,'YXZ');root.add(item(board,'Sticker Covered Punk Rock Board'));
+ await ctx.checkpoint?.(root);
  // A two-gang switched socket and adjacent fused spur. These are fixed architectural fittings.
  const sockets=new THREE.Group();sockets.add(box(.146,.086,.008,cream,-.044,0,0),box(.086,.086,.008,cream,.074,0,0));
  for(const x of [-.08,-.012]){
@@ -31,6 +32,7 @@ export async function build(ctx:BuildContext){
  sockets.position.set(1.055,.570,-.197);sockets.rotation.y=-Math.PI/2;
  // Fixed fittings are a single named assembly; removable plug-in objects remain independent.
  item(sockets,'UK Double Socket and Fused Spur');ctx.attachWall(1,sockets);
+ await ctx.checkpoint?.(root);
  const freshener=new THREE.Group();
  freshener.add(box(.068,.112,.032,white,0,0,.016,.012));
  freshener.add(box(.061,.080,.003,cream,0,.014,.033,.01));
@@ -40,10 +42,13 @@ export async function build(ctx:BuildContext){
   freshener.add(box(.013,.008,.014,mat('#9b8f3c'),x,-.045,.023,.002));
  }
  freshener.position.set(1.041,.559,-.277);freshener.rotation.y=-Math.PI/2;ctx.attachWall(1,item(freshener,'Plug In Air Freshener'));
+ await ctx.checkpoint?.(root);
  const plug=new THREE.Group();plug.add(box(.041,.044,.030,white,0,0,.015,.009));plug.add(box(.015,.011,.012,cream,0,-.024,.012,.005));
  plug.add(cable([[0,-.021,.020],[0,-.15,.020],[-.005,-.35,.015],[-.035,-.48,.05]],.0027,cream));
  plug.position.set(1.041,.566,-.209);plug.rotation.y=-Math.PI/2;ctx.attachWall(1,item(plug,'White Mains Plug and Cable'));
+ await ctx.checkpoint?.(root);
  // Short USB lead hanging from the rear tray, visible in the underside close-up.
  const usb=new THREE.Group();usb.add(cable([[0,.18,0],[.025,.12,.01],[.043,.08,.03]],.0017,mat('#282e31')));usb.add(box(.008,.012,.015,mat('#282e31'),.043,.074,.03,.002));usb.add(box(.004,.002,.006,silver,.043,.069,.034,.001));usb.position.set(1.02,.57,-.13);usb.rotation.y=-Math.PI/2;usb.userData.physics={type:'none'};ctx.attachWall(1,usb);
+ await ctx.checkpoint?.(root);
  return root;
 }

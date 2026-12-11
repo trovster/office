@@ -17,6 +17,8 @@ The project is prepared for [office.trovster.com](https://office.trovster.com), 
 
 Room and Knolling share one WebGL renderer. Inactive room post-processing buffers are released while browsing Knolling or My Gear. On touch devices, Knolling caps its rendering pixel ratio at 1 and uses a smaller shadow map to reduce GPU memory use.
 
+On first load, the untextured room box appears before any item modules or textures load. The reading chair, office chair, desk and dresser come next, followed by the bookcase, architectural details and remaining objects. The viewer paints between completed assemblies and allows orbiting while loading. A small progress indicator stays below the room; full lighting, reflections and rendering quality are applied at the end. Walking, labels and alternate views become available once the room is complete.
+
 Drag to orbit, right-drag to pan and scroll or pinch to zoom. Click or tap an object to inspect it; double-click in Room to zoom in. Hold Option/Alt while dragging for faster movement. Use the view buttons across the top. Smaller screens can zoom into individual items and use Fit all to return to the complete knolling arrangement.
 
 The Nest Hub shows the browser's local time and updates each minute, including after returning to the tab.
@@ -51,7 +53,7 @@ Open <http://127.0.0.1:5189/>. The deployable site is in `dist/`.
 
 Run `npm run test:knolling` to check renderer reuse, touch rendering limits, arrangement changes, cleanup and recovery after WebGL context loss. These tests use a simulated DOM and renderer; they do not replace testing Safari on a physical iOS device.
 
-Run `npm run test:room` to check walking controls, collision against walls and objects, crouching clearance, jumping and landing, item selection after batching, and layout measurements. It also walks 32 routes through the complete office geometry; texture loading and drawing are stubbed for this check.
+Run `npm run test:room` to check walking controls, collision against walls and objects, crouching clearance, jumping and landing, item selection after batching, and layout measurements. It also checks that the room box appears before assets load, furniture loads first, and the viewer can pause construction between assemblies. It walks 32 routes through the complete office geometry; texture loading and drawing are stubbed for this check.
 
 ## Project structure
 

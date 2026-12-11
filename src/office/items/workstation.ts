@@ -22,13 +22,11 @@ function text(s:string,color='#bbb',bg='transparent',w=512,h=128){return canvas(
 function plane(w:number,h:number,map:THREE.Texture,p:number[],rx=0,ry=0){const a=mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshStandardMaterial({map,roughness:.52,alphaTest:.08}),...p as [number,number,number]);a.rotation.set(rx,ry,0);return a;}
 function grain(seed:number,size=256){let k=seed;return canvas(size,size,g=>{const d=g.createImageData(size,size);for(let i=0;i<d.data.length;i+=4){k=(Math.imul(k,1664525)+1013904223)|0;const n=118+(k>>>24)/12;d.data[i]=d.data[i+1]=d.data[i+2]=n;d.data[i+3]=255;}g.putImageData(d,0,0);});}
 
-export async function build(_ctx:BuildContext){
+export function buildFurniture(_ctx:BuildContext){
  const root=new THREE.Group();
- const black=material('#141619',.43),steel=material('#15171a',.35,.5),rubber=material('#0b0c0e',.78),silver=material('#a4a8ac',.24,.8),gray=material('#3f4347',.62),light=material('#b4b6b7',.45),white=material('#e8e7df',.45);
+ const black=material('#141619',.43),steel=material('#15171a',.35,.5),rubber=material('#0b0c0e',.78),gray=material('#3f4347',.62);
  const grainMap=grain(7);grainMap.wrapS=grainMap.wrapT=THREE.RepeatWrapping;grainMap.repeat.set(5,5);
  const desktopMat=new THREE.MeshStandardMaterial({color:'#15181b',roughness:.72,bumpMap:grainMap,bumpScale:.0003});
- function put(g:THREE.Group,name:string,x:number,y:number,z:number,rot=0){g.position.set(.78-z,TOP+y,-.805+x);g.rotation.y=-Math.PI/2+rot;root.add(item(g,name));return g;}
-
  // Steel lift frame, tapered flat feet, three-section telescoping columns, magnetic rear trough.
  const desk=new THREE.Group();
  desk.add(round([1.5,.022,.7],.006,steel,[0,TOP-.012,0]));
@@ -52,6 +50,14 @@ export async function build(_ctx:BuildContext){
  desk.add(plane(.092,.009,text('SECRET LAB','#5d6063'),[-.635,TOP-.004,.352]));
  desk.position.set(.78,0,-.805);desk.rotation.y=-Math.PI/2;root.add(item(desk,'Secretlab MAGNUS Pro Desk'));
 
+ return root;
+}
+
+export async function build(ctx:BuildContext){
+ const root=new THREE.Group();
+ const black=material('#141619',.43),steel=material('#15171a',.35,.5),rubber=material('#0b0c0e',.78),silver=material('#a4a8ac',.24,.8),gray=material('#3f4347',.62),light=material('#b4b6b7',.45),white=material('#e8e7df',.45);
+ function put(g:THREE.Group,name:string,x:number,y:number,z:number,rot=0){g.position.set(.78-z,TOP+y,-.805+x);g.rotation.y=-Math.PI/2+rot;root.add(item(g,name));return g;}
+
  // LG 27UK850 monitor suspended from an articulated arm. Local +Z is the display face.
  const monitor=new THREE.Group();
  monitor.add(round([.615,.363,.037],.008,black,[0,0,-.018]));
@@ -73,6 +79,7 @@ export async function build(_ctx:BuildContext){
  monitor.add(line([[-.3,-.18,-.09],[-.3,-.32,-.09]],.017,steel));
  monitor.add(round([.09,.022,.1],.005,black,[-.3,-.34,-.09]));
  put(monitor,'LG 27UK850 Monitor and Articulated Arm',.14,.375,-.08);
+ await ctx.checkpoint?.(root);
 
  // Height-adjustable notebook arm and tray, with 14-inch M1 Pro notebook.
  const laptopStand=new THREE.Group();
@@ -83,9 +90,11 @@ export async function build(_ctx:BuildContext){
  for(const p of [[.020,-.080,-.20],[.075,-.10,-.354]])laptopStand.add(cyl(.024,.040,black,p));
  laptopStand.add(round([.075,.018,.09],.004,black,[.075,-.1993,-.354]));
  put(laptopStand,'Laptop Adjustable Arm and Tray',-.2443,.2083,.095,.5857);
+ await ctx.checkpoint?.(root);
  const laptop=createMacBookPro();
  // Corner fit against the adjacent LG in three cameras: notebook and tray move together.
  put(laptop,'MacBook Pro 14 inch M1 Pro',-.2443,.222854,.095,.5857);laptop.rotation.order='YXZ';laptop.rotation.x=.4663;
+ await ctx.checkpoint?.(root);
 
  // K2 mechanical keyboard: 84 individually shaped keycaps with printed legends, red escape key.
  const keyboard=new THREE.Group();
@@ -104,14 +113,17 @@ export async function build(_ctx:BuildContext){
  const legendGeo=mergeGeometries(legends);if(legendGeo)keyboard.add(mesh(legendGeo,new THREE.MeshBasicMaterial({map:atlas,alphaTest:.08,polygonOffset:true,polygonOffsetFactor:-1})));
  const keyboardCable=line([[-.11,.013,-.065],[-.13,.006,-.08],[-.23,.005,-.08]],.0022,black);keyboardCable.name='Keychron USB cable';keyboardCable.userData.presentation={hideIn:['gear','knolling']};keyboard.add(keyboardCable);
  put(keyboard,'Keychron K2 Mechanical Keyboard',.065,.005,.15);
+ await ctx.checkpoint?.(root);
 
  // Detailed ergonomic shell, thumb rest and recessed metal wheels.
  const mouse=createMxMaster3();
  put(mouse,'Logitech MX Master 3 Mouse',.295,.0025,.150,-.025);
+ await ctx.checkpoint?.(root);
 
  // Original WiiM Amp: satin aluminum shell, status line and play encoder.
  const amp=createWiiMAmp();
  put(amp,'WiiM Amp Streaming Amplifier',.10,.0025,-.102);
+ await ctx.checkpoint?.(root);
 
  // Original Monitor Audio MASS 10 satellites (2012): 224 H × 128 W × 128 D mm.
  // The thin satin caps share the cloth neck outline, without an overhanging ledge.
@@ -176,6 +188,7 @@ export async function build(_ctx:BuildContext){
   const lead=line([[0,.01,-.035],[.025,-.005,-.06],[.04,-.10,-.095]],.002,black);lead.name='MASS 10 speaker lead';lead.userData.presentation={hideIn:['gear']};lead.userData.knolling={cable:{radius:.002,points:[[0,.004,-.048],[.027,-.012,-.059],[.058,-.016,-.0615],[.083,.003,-.0615],[.102,.026,-.0615]]}};speaker.add(lead);
   put(speaker,`Cambridge Audio ${name} Speaker`,x+(name==='Left'?.015:-.025),.0025,name==='Left'?0:-.105,name==='Left'?.4:-.38);
   speaker.userData.knolling={rotation:[-Math.PI/2,0,0]};
+  await ctx.checkpoint?.(root);
  }
 
  // Circular wireless charging stand and separate AirPods charging case.
@@ -188,6 +201,7 @@ export async function build(_ctx:BuildContext){
  charger.add(line([[0,.0023,-.031],[.018,.003,-.07],[.06,.0023,-.105]],.0018,black));
  // The charging disk is in front of the LG, not behind its screen plane.
  put(charger,'Anker PowerWave Wireless Charging Stand',.364,.0025,-.0335);
+ await ctx.checkpoint?.(root);
  // AirPods 5 case rests on its back on the charging base, as in photos275/281/308.
  // A single closed, finely tessellated shell keeps the molded surface continuous.
  const airpods=new THREE.Group(),airpodsPlastic=new THREE.MeshPhysicalMaterial({name:'AirPods polished white molded plastic',color:'#f1f3ef',roughness:.19,metalness:0,clearcoat:.38,clearcoatRoughness:.16,specularIntensity:.5});
@@ -205,10 +219,12 @@ export async function build(_ctx:BuildContext){
  const statusLens=mesh(new THREE.SphereGeometry(1,24,12),material('#8caa75',.3),0,airpodsH+.000018,.0018);statusLens.scale.set(.00037,.000055,.00037);statusLens.name='AirPods status indicator lens';airpods.add(statusLens);
  airpods.userData.model={manufacturer:'Apple',model:'AirPods 5 charging case',dimensions:[airpodsW,airpodsH,airpodsD],pose:'resting on back'};
  put(airpods,'Apple AirPods Charging Case',.364,.012,-.0225);
+ await ctx.checkpoint?.(root);
 
  // Photo-matched white RG35XX Plus; rear shell rests on the desktop.
  const game=createRg35xxPlus();
  put(game,'White Pocket Game Console',.253,.0025,-.095,-.02);
+ await ctx.checkpoint?.(root);
 
  // Snake plant in a patterned dark pot and wooden cross-foot stand; leaves have curled outlines.
  const plant=new THREE.Group(),potmat=material('#41484b',.8),soil=material('#2a2621',.96),wood=material('#bf8c53',.65);
@@ -223,25 +239,31 @@ export async function build(_ctx:BuildContext){
   for(let r=0;r<14;r++)for(let c=0;c<2;c++){const a0=r*3+c;idx.push(a0,a0+1,a0+4,a0,a0+4,a0+3);}const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pts,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(idx);g.computeVertexNormals();plant.add(mesh(g,leafMat));
  }
  plant.scale.y=.76;put(plant,'Snake Plant in Textured Pot and Wooden Stand',.517,.005,-.145);
+ await ctx.checkpoint?.(root);
 
  // Rainbow-striped ceramic coaster, with a white glazed rim and cork underside.
  const coaster=new THREE.Group();coaster.add(round([.098,.004,.098],.004,material('#9c7855',.96),[0,.002,0]));
  coaster.add(round([.101,.004,.101],.003,white,[0,.005,0]));
  const rainbow=canvas(512,512,g=>{g.fillStyle='#f0eee5';g.fillRect(0,0,512,512);const colors=['#267aaf','#68b5d1','#aed16d','#d93d35','#d93d35','#e78d39','#e78d39','#d93d35','#d93d35','#aed16d','#68b5d1','#267aaf'];colors.forEach((c,i)=>{g.fillStyle=c;g.fillRect(12,24+i*39.7,488,24);});});
  coaster.add(plane(.097,.097,rainbow,[0,.0072,0],-Math.PI/2));put(coaster,'Rainbow Stripe Ceramic Coaster',.54,.005,.15);
+ await ctx.checkpoint?.(root);
 
  const reader=new THREE.Group();reader.add(round([.119,.008,.16],.006,black,[0,.004,0]));
  const readerMap=canvas(384,512,g=>{g.fillStyle='#c5c8c0';g.fillRect(0,0,384,512);g.strokeStyle='#364348';g.lineWidth=5;for(let k=0;k<70;k++){const a=k*2.399;g.beginPath();g.moveTo(192,256);g.lineTo(192+Math.sin(a)*(90+k%60),256+Math.cos(a)*(140+k%80));g.stroke();}g.fillStyle='#45585b';g.font='20px serif';g.textAlign='center';g.fillText('KINDLE',192,480);});
  reader.add(plane(.101,.139,readerMap,[0,.0082,-.002],-Math.PI/2));put(reader,'Kindle E Reader',-.63,.005,.16,-.08);
+ await ctx.checkpoint?.(root);
 
  // Subwoofer and flat electronics enclosure under desk; neither is a generic RoomPlan bound.
  const sub=new THREE.Group();sub.add(round([.23,.225,.25],.012,black,[0,.13,0]));sub.add(round([.216,.20,.003],.008,gray,[0,.135,.127]));
  const grill=canvas(128,128,g=>{g.fillStyle='#303335';g.fillRect(0,0,128,128);g.fillStyle='#16191c';for(let y=0;y<128;y+=5)for(let x=0;x<128;x+=5){g.beginPath();g.arc(x+(y%2)*2,y,1.1,0,Math.PI*2);g.fill();}});const gm=new THREE.MeshStandardMaterial({map:grill,color:'#505456',roughness:.8});sub.add(mesh(new THREE.PlaneGeometry(.205,.19),gm,0,.132,.129));
  for(const x of [-.08,.08])for(const z of [-.08,.08])sub.add(cyl(.012,.016,rubber,[x,.008,z]));sub.position.set(.92,0,-1.275);sub.rotation.y=-Math.PI/2;root.add(item(sub,'Cambridge Minx X201 Subwoofer'));
+ await ctx.checkpoint?.(root);
  const box=new THREE.Group();box.add(round([.105,.28,.24],.009,black,[0,.14,0]));box.add(line([[0,.12,-.12],[.03,.03,-.17],[.13,.03,-.18]],.003,black));box.position.set(.98,0,-.245);box.rotation.y=-Math.PI/2;root.add(item(box,'Under Desk Electronics Enclosure'));
+ await ctx.checkpoint?.(root);
  // Cable bundles are deliberately excluded from the separate object inventory.
  const cables=new THREE.Group();cables.name='workstation-cables';cables.userData.physics={type:'none'};
  cables.add(line([[.97,.84,-1.27],[1.025,.70,-1.26],[1.03,.32,-1.20],[1.035,.07,-1.29],[.98,.03,-1.35]],.003,black));
  cables.add(line([[1.03,.79,-.44],[1.04,.58,-.42],[1.045,.27,-.39],[1.02,.10,-.31]],.0025,black));root.add(cables);
+ await ctx.checkpoint?.(root);
  return root;
 }

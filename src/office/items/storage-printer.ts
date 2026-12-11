@@ -136,20 +136,23 @@ export async function build(ctx:BuildContext){const root=new THREE.Group();const
  powerCable.userData.presentation={hideIn:['gear','knolling']};
  powerCable.userData.knolling={cable:{radius:.004,floorY:.004,points:[[.17,.236,.075],[.20,.18,.033],[.21,.014,-.06],[.25,.008,-.13],[.35,.008,-.16],[.44,.008,-.11]]}};
  printer.add(powerCable);west(printer,-1.205,.76,.005);printer.scale.x=1.10;root.add(printer);
+ await ctx.checkpoint?.(root);
  // AMS lite four-channel angled spindle rack, placed on the credenza beside the printer.
  const a=new K();a.cy(dark,.034,.021,[0,.016,.16]);for(const [x,z]of[[-.13,.28],[.13,.28],[0,.015]])a.rod(dark,[0,.02,.16],[x,.015,z],.011);a.rod(silver,[0,.03,.16],[0,.29,.2],.021);a.rod(dark,[-.12,.10,.12],[.08,.29,.10],.011);a.rod(dark,[.12,.10,.12],[-.08,.29,.10],.011);
  for(const y of[.215,.25])for(const x of[-.065,.065]){a.cy(dark,.026,.053,[x,y,.23],[-.2,0,0]);a.cy(material('#e57932',.52),.007,.005,[x,y-.026,.255],[Math.PI/2,0,0]);}
  root.add(west(a.done('Bambu AMS lite four-channel feeder'),-.78,CABINET_TOP,.025));
+ await ctx.checkpoint?.(root);
  const colors=['#76519a','#dedbd1','#7b1730','#2e438c'];let j=0;
- for(const y of[.158,.235])for(const x of[-.065,.065]){const reel=spool(colors[j++]).done('AMS lite '+['purple','white','red','blue'][j-1]+' filament spool');reel.position.set(x+(y<.2?.02:-.02),y,y<.2?.365:.055);reel.rotation.y=Math.PI/2;reel.rotation.z=-.10;const holder=new THREE.Group();holder.add(reel);west(holder,-.78,CABINET_TOP,.025);root.add(holder);}
+ for(const y of[.158,.235])for(const x of[-.065,.065]){const reel=spool(colors[j++]).done('AMS lite '+['purple','white','red','blue'][j-1]+' filament spool');reel.position.set(x+(y<.2?.02:-.02),y,y<.2?.365:.055);reel.rotation.y=Math.PI/2;reel.rotation.z=-.10;const holder=new THREE.Group();holder.add(reel);west(holder,-.78,CABINET_TOP,.025);root.add(holder);await ctx.checkpoint?.(root);}
  // Source-identical SKÅDIS wall pegboard, rounded elongated holes and top colour samples.
  const pg=new K(),back=material('#e7e4d9',.8),slot=material('#8b877b',.88);pg.r(back,[.35,.57,.016],[0,0,0],.008);
  for(let row=0;row<18;row++)for(let col=0;col<9;col++)pg.r(slot,[.0037,.014,.001],[(-.15+col*.036)+(row%2?.018:0),-.257+row*.03,.0088],.0018);
  pg.b(back,[.30,.025,.036],[0,.20,.021]);for(let n=0;n<65;n++){const c=new THREE.Color().setHSL(n/65,.62,.43);pg.b(material('#'+c.getHexString()),[.0032,.018,.005],[-.14+n*.0043,.169,.027]);}
  pg.b(back,[.27,.012,.17],[0,-.218,.08]);for(let i=0;i<5;i++)pg.b(back,[.003,.022,.16],[-.158+i*.079,-.21,.08]);
  ctx.attachWall(0,west(pg.done('SKADIS filament pegboard'),-1.72,.79,.018));
- for(let i=0;i<4;i++){const sp=spool(['#d79613','#c86520','#d9bf14','#8c9290'][i],.098,.056).done('Wall '+['ochre','orange','yellow','empty'][i]+' filament reel');sp.rotation.y=Math.PI/2;sp.position.set(-.12+i*.079,-.11,.10);const holder=new THREE.Group();holder.add(sp);ctx.attachWall(0,west(holder,-1.72,.79,.018));}
+ await ctx.checkpoint?.(root);
+ for(let i=0;i<4;i++){const sp=spool(['#d79613','#c86520','#d9bf14','#8c9290'][i],.098,.056).done('Wall '+['ochre','orange','yellow','empty'][i]+' filament reel');sp.rotation.y=Math.PI/2;sp.position.set(-.12+i*.079,-.11,.10);const holder=new THREE.Group();holder.add(sp);ctx.attachWall(0,west(holder,-1.72,.79,.018));await ctx.checkpoint?.(root);}
  // Two spare honeycomb-flange rolls on the bottom shelf.
- for(const [idx,color]of['#b8bfc1','#2d9297'].entries()){const sp=spareSpool(color).done('Spare '+(idx?'turquoise':'silver')+' filament reel');sp.rotation.x=-Math.PI/2;sp.position.set(idx?.14:-.14,.063,.23);sp.updateMatrixWorld(true);const shelfTop=(.035+.026/2)*(.76/.903);sp.position.y+=shelfTop+.001-new THREE.Box3().setFromObject(sp,true).min.y;const holder=new THREE.Group();holder.add(sp);root.add(west(holder,-1.205));}
+ for(const [idx,color]of['#b8bfc1','#2d9297'].entries()){const sp=spareSpool(color).done('Spare '+(idx?'turquoise':'silver')+' filament reel');sp.rotation.x=-Math.PI/2;sp.position.set(idx?.14:-.14,.063,.23);sp.updateMatrixWorld(true);const shelfTop=(.035+.026/2)*(.76/.903);sp.position.y+=shelfTop+.001-new THREE.Box3().setFromObject(sp,true).min.y;const holder=new THREE.Group();holder.add(sp);root.add(west(holder,-1.205));await ctx.checkpoint?.(root);}
  return root;
 }

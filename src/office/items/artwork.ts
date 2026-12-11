@@ -29,6 +29,7 @@ export async function build(ctx:BuildContext){
   g.position.fromArray(a.center);g.rotation.y=isComic?Math.PI:isAlbum?-Math.PI/2:Math.PI/2;
   if(isAlbum)g.position.x=1.043;
   item(g,isAlbum?`${a.name} vinyl record sleeve`:`Framed ${a.name} print`);g.userData.knolling={category:isAlbum?'Vinyl records':'Posters and prints'};ctx.attachWall(isComic?3:isAlbum?1:0,g);
+  await ctx.checkpoint?.();
  }
  return empty;
 }

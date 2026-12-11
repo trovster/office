@@ -69,6 +69,8 @@ export async function build(ctx:BuildContext){const root=new THREE.Group();const
  // rigid product rather than warping it independently for every photograph.
  const inlays=await Promise.all(Array.from({length:9},(_,i)=>loader.loadAsync(`/office/lounge/prs-bird-${i}.webp`)));for(const t of inlays){t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;}
  const sigma=item(guitar(false,sigmaMap),'Sigma 000MC-15EL mahogany acoustic guitar');sigma.position.set(.945,.932,.526);sigma.rotation.y=-Math.PI/2;ctx.attachWall(1,sigma);
+ await ctx.checkpoint?.(root);
  const prs=item(guitar(true,prsMap,inlays),'PRS SE Custom 24 Whale Blue electric guitar');prs.position.set(.94,1.331,1.1853);prs.rotation.y=-Math.PI/2;ctx.attachWall(1,prs);
+ await ctx.checkpoint?.(root);
  return root;
 }

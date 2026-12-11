@@ -195,7 +195,7 @@ export type Pipeline = ReturnType<typeof createPipeline>;
  * Apply a room's render settings (exposure, tone mapping, shadow filtering, AO, bloom) and
  * bake its environment. Call after the room's group + lights are in the scene.
  */
-function configureRoomRendering(renderer: THREE.WebGLRenderer, scene: THREE.Scene, room: BuiltRoom, pipeline?: Pipeline, opts: { bloom?: boolean } = {}) {
+export function configureRoomRendering(renderer: THREE.WebGLRenderer, scene: THREE.Scene, room: BuiltRoom, pipeline?: Pipeline, opts: { bloom?: boolean } = {}) {
   const r = room.render ?? {};
   renderer.toneMapping = r.toneMapping ?? THREE.AgXToneMapping;
   renderer.toneMappingExposure = room.exposure ?? 1.1;

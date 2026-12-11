@@ -32,7 +32,7 @@ export function decal(k:K,w:number,h:number,map:THREE.Texture,p:V,r:V=[0,0,0]){r
 export function textMap(text:string,bg='#f0eee8',fg='#222',w=512,h=128){return canvasTexture(w,h,c=>{c.fillStyle=bg;c.fillRect(0,0,w,h);c.fillStyle=fg;c.font=`${Math.floor(h*.38)}px Arial`;c.textAlign='center';c.textBaseline='middle';c.fillText(text,w/2,h/2,w*.92);});}
 
 /** Credenza and printer bookcase are separate furniture assemblies. Local +Z faces east. */
-export async function build(ctx:BuildContext){
+export async function buildFurniture(ctx:BuildContext){
  const root=new THREE.Group(),black=material('#171b1d',.63),inner=material('#111719',.83),brass=material('#b9a567',.26,.85),wood=woodMaterial();
  const k=new K();const h=.925;
  k.b(wood,[1.84,.026,.55],[0,h-.013,.275]);k.b(black,[1.82,.022,.53],[0,.185,.275]);k.b(inner,[1.82,.70,.016],[0,.54,.022]);
@@ -48,10 +48,15 @@ export async function build(ctx:BuildContext){
  k.b(black,[.49,.018,.52],[-.20,.548,.275]);k.b(black,[.018,.70,.52],[-.20,.548,.275]);
  for(const x of[-.84,-.26,.34,.84])for(const z of[.09,.47])k.cy(brass,.011,.17,[x,.085,z],[0,0,0],.014);
  const credenza=k.done('Oak-topped fluted credenza');credenza.scale.set(1,CABINET_TOP/.925,.40/.55);root.add(west(credenza));
+ await ctx.checkpoint?.(root);
  // Open steel bookcase with rounded weathered-wood shelves, same surface datum.
  const shelf=new K(),oldwood=new THREE.MeshStandardMaterial({map:await loadMap('shelf-grain.webp'),color:'#c0b59f',roughness:.72});for(const y of[.035,.335,.89])shelf.r(oldwood,[.57,.026,.43],[0,y,.215],.025);
  for(const x of[-.269,.269])for(const z of[.029,.403])shelf.b(black,[.022,.91,.022],[x,.455,z]);
  shelf.b(black,[.54,.018,.02],[0,.53,.029]);const bookcase=shelf.done('Printer steel and rustic oak bookshelf');bookcase.scale.set(1,.76/.903,1.10);root.add(west(bookcase,-1.205));
+ return root;
+}
+export async function build(ctx:BuildContext){
+ const root=new THREE.Group();
  // Distinct books, photographed spines, catalog cover artwork and individual page blocks.
  // Explicit spine indices keep each photograph attached to its book when the order changes.
  // Photo 10 contains two yellow spines; split its UVs and the original combined width.
@@ -89,6 +94,7 @@ export async function build(ctx:BuildContext){
   // The front cover is on local +X; lay that face upward in every arrangement.
   const g=b.done(name);g.userData.knolling={category:'Books',rotation:[0,0,Math.PI/2]};g.rotation.z=i<2?.045:0;
   root.add(west(g,-1.205+x+w/2,.294));x+=w;
+  await ctx.checkpoint?.(root);
  }
  return root;
 }

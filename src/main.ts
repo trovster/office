@@ -4,7 +4,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { bindOptionDrag } from './option-drag';
 import { office } from './office';
 import { configureRenderer } from './runtime/lighting';
-import { applyRoomRendering, createPipeline, precompileRoomRendering } from './runtime/render';
+import { applyRoomRendering, configureRoomRendering, createPipeline, precompileRoomRendering } from './runtime/render';
 import { updateCameraDepth } from './runtime/camera-depth';
 import type { BuiltRoom } from './runtime/types';
 import { collectInventory, showKnolling, stopKnolling, setKnollingLabels, invalidateKnolling } from './knolling';
@@ -76,6 +76,8 @@ let walk: ReturnType<typeof createWalkControls> | undefined;
 let orbitPose: { position: THREE.Vector3; target: THREE.Vector3; preset?: CameraPreset } | undefined;
 let selectedLight: ItemLight | undefined;
 let ready = false;
+let roomComplete = false;
+const buildController = new AbortController();
 let dirty = true;
 let frame = 0;
 let disposed = false;
@@ -90,19 +92,14 @@ const wireCopies = new Map<THREE.Object3D, THREE.Object3D>();
 const wireMaterial = new THREE.MeshBasicMaterial({ color: '#9daeb8', wireframe: true, side: THREE.DoubleSide, toneMapped: false });
 let transition: { start: number; duration: number; fromTarget: THREE.Vector3; toTarget: THREE.Vector3; fromOrbit: THREE.Spherical; toOrbit: THREE.Spherical } | undefined;
 const roomBounds = new THREE.Box3(new THREE.Vector3(-1.24, -.06, -1.83), new THREE.Vector3(1.24, 2.45, 1.83));
-const loadingStepMs = 220;
-let loadingMessageAt = performance.now();
-async function finishLoadingMessage() {
-  const remaining = loadingStepMs - (performance.now() - loadingMessageAt);
-  if (remaining > 0) await new Promise(resolve => setTimeout(resolve, remaining));
-}
 async function setLoadingMessage(message: string) {
-  await finishLoadingMessage();
   if (disposed) return;
   element<HTMLElement>('loading-message').textContent = message;
-  loadingMessageAt = performance.now();
-  // Paint each stage before the next chunk of model/GPU work starts.
-  await new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
+  // Return to the browser after a frame, allowing a paint and input before more model work.
+  await new Promise<void>(resolve => {
+    if (document.hidden) setTimeout(resolve, 0);
+    else requestAnimationFrame(() => setTimeout(resolve, 0));
+  });
 }
 
 function requestFrame() {
@@ -111,7 +108,7 @@ function requestFrame() {
 function invalidate() { dirty = true; requestFrame(); }
 function setResolution(moving: boolean) {
   if (view !== 'room' && view !== 'wireframe') return;
-  const ratio = Math.min(devicePixelRatio, moving ? 1 : 2);
+  const ratio = Math.min(devicePixelRatio, moving || !roomComplete ? 1 : 2);
   if (renderer.getPixelRatio() === ratio) return;
   renderer.setPixelRatio(ratio); pipeline.setPixelRatio(ratio); invalidate();
 }
@@ -282,7 +279,7 @@ function closeSettings() { settings.hidden = true; settingsButton.setAttribute('
 const viewNames = new Set<View>(['room', 'layout', 'knolling', 'wireframe', 'gear']);
 function hashView(): View { const value = location.hash.slice(1) as View; return viewNames.has(value) ? value : 'room'; }
 async function setView(next: View, historyMode: 'push' | 'none' = 'push') {
-  if (!room) return;
+  if (!roomComplete) return;
   if (next === view) { stopWalking(); return; }
   stopWalking();
   if (view === 'knolling') stopKnolling();
@@ -416,53 +413,82 @@ window.addEventListener('resize', () => {
 document.addEventListener('visibilitychange', () => { if (!document.hidden) invalidate(); });
 
 async function start() {
-  await setLoadingMessage('Loading the office…');
+  const deferredControls = document.querySelectorAll<HTMLButtonElement>('[data-view], #walk-toggle, #settings-toggle, #labels-toggle');
+  deferredControls.forEach(button => { button.disabled = true; });
+  canvas.setAttribute('aria-busy', 'true');
+  document.body.dataset.loading = '1';
+  // Use the direct renderer while assemblies arrive; AO, bloom and room reflections follow later.
+  pipeline.ao = false;
+  setResolution(true);
+  room = await office.build({ signal: buildController.signal, onProgress: async (partial, message) => {
+    if (disposed) return;
+    if (!ready) {
+      room = partial;
+      scene.add(room.group, room.lights);
+      configureRoomRendering(renderer, scene, room);
+      camera.position.fromArray(room.camera.orbit); controls.target.fromArray(room.camera.target); controls.update();
+      ready = true; home(false);
+      document.body.dataset.ready = '1'; document.body.dataset.view = view;
+      loading.classList.add('progressive');
+    }
+    invalidate();
+    await setLoadingMessage(message);
+  } });
+  await setLoadingMessage('Finishing the lighting…');
   if (disposed) return;
-  room = await office.build();
-  await setLoadingMessage('Rendering the office…');
-  if (disposed) return;
+  // Freeze the last preview while all walls are restored for batching and reflection capture.
+  ready = false;
+  for (const wall of room.walls) wall.group.visible = true;
+  for (const ceiling of room.ceiling) ceiling.visible = true;
   items = snapshotItems(room); collectInventory(room);
   walk = createWalkControls(canvas, camera, createWalkWorld(room), invalidate);
   showLayout(layoutHost, items, focusItem);
   clock = bindBrowserClock(room.group, () => { if (view === 'knolling') invalidateKnolling(); else if (view === 'room') invalidate(); });
   itemLights = createItemLights(room, invalidate);
-  scene.add(room.group, room.lights);
-  camera.position.fromArray(room.camera.orbit); controls.target.fromArray(room.camera.target); controls.update();
   // The window controller needs the authored meshes before they are batched.
   environment = createOfficeEnvironment(room, scene, renderer, () => { invalidate(); if (view === 'gear') gearGallery?.refresh(); });
+  const previewGeometry = new Set<THREE.BufferGeometry>();
+  room.group.traverse(object => { if (object instanceof THREE.Mesh) previewGeometry.add(object.geometry); });
   room.optimize?.({ static: true });
+  room.group.traverse(object => { if (object instanceof THREE.Mesh) previewGeometry.delete(object.geometry); });
+  // The snapshots retain CPU geometry for labels and other views; release obsolete preview GPU buffers.
+  previewGeometry.forEach(geometry => geometry.dispose());
   wireScene = new THREE.Scene(); wireScene.background = new THREE.Color('#121314'); wireScene.overrideMaterial = wireMaterial;
   const copyForWire = (source: THREE.Object3D): THREE.Object3D => { const copy = source.clone(false); wireCopies.set(source, copy); for (const child of source.children) copy.add(copyForWire(child)); return copy; };
   wireScene.add(copyForWire(room.group));
   await precompileRoomRendering(renderer, scene, room, camera);
+  if (disposed) return;
   applyRoomRendering(renderer, scene, room, pipeline);
   labels = createItemLabels(canvas, camera, items, element<HTMLElement>('hover-label'), item => focusItem(item), event => {
     if (view === 'wireframe') { const item = labels?.pick(event.clientX, event.clientY); if (item) focusItem(item); }
     else zoomIn();
   });
   gearGallery = mountGear(element<HTMLElement>('gear-grid'), items, (item, product) => createGearPreview(renderer, scene, item, product, items), focusItem);
-  ready = true; bindSettings(); home(false); updateCutaway();
+  roomComplete = true; ready = true; pipeline.ao = true; setResolution(false);
+  deferredControls.forEach(button => { button.disabled = false; });
+  bindSettings(); updateCutaway();
   pipeline.render(); renderCount++;
   const initialView = hashView();
   if (!viewNames.has(location.hash.slice(1) as View)) history.replaceState(null, '', '#room');
   await setView(initialView, 'none');
-  await setLoadingMessage('Opening the office…');
-  await finishLoadingMessage();
   if (disposed) return;
   document.body.dataset.ready = '1'; document.body.dataset.items = String(items.length); document.body.dataset.view = view;
+  delete document.body.dataset.loading; canvas.setAttribute('aria-busy', 'false');
   updateRoomHint();
   loading.classList.add('done'); setTimeout(() => { loading.hidden = true; }, 400);
   if (import.meta.env.DEV) Object.assign(window, { __office: { room, items, camera, controls, renderer, scene, pipeline, environment, walk, startWalking, stopWalking, setView, focusItem, home, selectCamera, invalidate, pickItem: labels.pick, get renderCount() { return renderCount; } } });
   invalidate();
 }
 start().catch(error => {
+  if (disposed) return;
   console.error('My Office could not load', error);
+  loading.hidden = false; loading.classList.remove('progressive', 'done');
   element<HTMLElement>('loading-message').textContent = 'The office could not be opened.';
   loading.querySelector('.loading-spinner')?.remove();
   const retry = document.createElement('button'); retry.className = 'pill'; retry.textContent = 'Try again'; retry.addEventListener('click', () => location.reload()); loading.append(retry);
 });
 
 import.meta.hot?.dispose(() => {
-  disposed = true; navObserver.disconnect(); cancelAnimationFrame(frame); clearTimeout(settledTimer); stopOptionDrag(); controls.dispose(); labels?.dispose();
+  disposed = true; buildController.abort(); navObserver.disconnect(); cancelAnimationFrame(frame); clearTimeout(settledTimer); stopOptionDrag(); controls.dispose(); labels?.dispose();
   walk?.dispose(); gearGallery?.dispose(); itemLights?.dispose(); clock?.dispose(); environment?.dispose(); stopKnolling(); pipeline.composer.dispose(); renderer.dispose(); wireMaterial.dispose();
 });

@@ -4,7 +4,7 @@ import { K, material, rng, CABINET_TOP, west, type V, loadMap } from './storage'
 
 /** Photo-built UCS 75192: distinct sloped armour, recessed bays, docking tubes,
  * segmented mandibles, cockpit glazing and LEGO plate/stud construction. */
-export async function build(_ctx:BuildContext){
+export async function build(ctx:BuildContext){
  const root=new THREE.Group(),k=new K(),rand=rng(75192);
  const gray=['#adb2ae','#b9bdb8','#979f9d','#c4c6bd','#a5aca8','#d0cec2'].map(c=>material(c,.57));
  const dark=material('#424b4b',.72),black=material('#192326',.76),red=material('#80504b',.63),tan=material('#bdb292',.7),pipe=material('#828d89',.57),silver=material('#aeb9b3',.37,.2);
@@ -118,7 +118,9 @@ export async function build(_ctx:BuildContext){
  const falcon=k.done('LEGO UCS Millennium Falcon 75192');
  // Bow runs south along the cabinet, upper face inclines east into the room.
  const pose=new THREE.Group();pose.name='Falcon angled corner display';pose.add(falcon);falcon.scale.x=-1;falcon.rotation.set(-.03,0,-1.13);pose.rotation.y=-.30;pose.position.set(-.862,CABINET_TOP+.2825,-1.283);root.add(pose);
+ await ctx.checkpoint?.(root);
  const stand=new K();stand.b(black,[.18,.015,.14],[0,.007,0]);stand.rod(black,[-.06,.01,.025],[-.025,.14,-.02],.007);stand.rod(black,[.06,.01,.025],[.025,.14,-.02],.007);root.add(west(stand.done('Millennium Falcon black display cradle'),.593,CABINET_TOP,.18));
+ await ctx.checkpoint?.(root);
  // Trailing variegated ivy at the window end, made of shaped leaf meshes and tendrils.
  const ivy=new K(),stem=material('#425648',.8),greens=['#456451','#59785a','#7c916e','#405747'].map(color=>new THREE.MeshStandardMaterial({color,roughness:.84,side:THREE.DoubleSide}));
  const ceramic=material('#d4d7cb',.68),soil=material('#34372c',.99);
@@ -129,5 +131,6 @@ export async function build(_ctx:BuildContext){
  // spill over the cabinet's window-side edge.
  for(let n=0;n<13;n++){const a=n*Math.PI*2/13;const x=Math.cos(a)*.050,z=Math.sin(a)*.045,y=.12+(n%4)*.015;ivy.rod(stem,[0,.10,0],[x,y,z],.0011);ivy.shape(greens[n%4],[[0,0],[-.014,.009],[-.027,.003],[-.024,-.012],[-.005,-.039],[.014,-.029],[.026,-.009],[.023,.007],[.011,.012]],.0003,[x,y,z],[-.5,a,0],0);}
  root.add(west(ivy.done('Trailing variegated ivy'),.865,CABINET_TOP,.28));
+ await ctx.checkpoint?.(root);
  return root;
 }

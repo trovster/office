@@ -76,8 +76,10 @@ export async function build(ctx:BuildContext){
  const root=new THREE.Group();const white=material('#e3e2d9',.51),cream=material('#c7c7b9',.64),black=material('#161b1c',.64),red=material('#b8271d',.45),chrome=material('#afb5b6',.27,.78),glass=material('#4e6971',.22,.2),green=material('#8e9b5b',.8),tan=material('#91826c',.95);
  // Reconstructed 21108 Cadillac and the four individually modeled Ghostbusters.
  const logo=ghostLogo();const ecto=ectoOne(logo).done('LEGO Ghostbusters Ecto-1 on windowsill',[-.482,.9574,-1.675],Math.PI/2);ecto.userData.knolling={rotation:[0,0,0]};ctx.attachWall(2,ecto);
+ await ctx.checkpoint?.(root);
  const plinth=new K();plinth.b(white,[.156,.005,.026],[0,.0025,0]);for(let i=0;i<20;i++)plinth.b(i%2?material('#c1ac5b',.55):black,[.0078,.0028,.0008],[-.0741+i*.0078,.003,.0135]);for(let i=0;i<20;i++)plinth.cy(white,.0023,.0018,[-.074+i*.0078,.006,0],[0,0,0],.0023,12);print(plinth,.014,.014,logo,[0,.006,.0145]);ctx.attachWall(2,plinth.done('Ghostbusters Minifigure Display Plinth',[-.473,.961,-1.615],0));
- for(const [i,character]of(['winston','ray','egon','peter'] as const).entries()){const figure=item(createGhostbuster(character),'Ghostbusters '+['Winston Zeddemore','Ray Stantz','Egon Spengler','Peter Venkman'][i]);figure.position.set(-.527+i*.036,.9677,-1.614);ctx.attachWall(2,figure);}
+ await ctx.checkpoint?.(root);
+ for(const [i,character]of(['winston','ray','egon','peter'] as const).entries()){const figure=item(createGhostbuster(character),'Ghostbusters '+['Winston Zeddemore','Ray Stantz','Egon Spengler','Peter Venkman'][i]);figure.position.set(-.527+i*.036,.9677,-1.614);ctx.attachWall(2,figure);await ctx.checkpoint?.(root);}
  // Varmilo VA88Mac: 88-key UK ISO / Mac TKL, photographed with custom accent caps.
  // 354 × 131 × 33 mm; six sculpted rows, separated navigation and arrow clusters.
  const keyboardCase=new K(),vaCase=material('#c8ccc3',.72),vaUpper=material('#e4e6dc',.65),vaPlate=material('#c7cdc3',.78),vaRubber=material('#585b56',.88);
@@ -148,7 +150,9 @@ export async function build(ctx:BuildContext){
  const vaInk=new K();for(const g of vaLegendGeometry)vaInk.add(g,vaLegendMaterial);const ink=vaInk.done('Varmilo printed Mac ISO legends');for(const child of [...ink.children]){child.castShadow=false;keyboard.add(child);}
  const badgeMap=textMap('VARMILO','#c8ccc3','#9a9d95',512,80);const badge=new THREE.Mesh(new THREE.PlaneGeometry(.033,.0042),new THREE.MeshStandardMaterial({map:badgeMap,roughness:.65}));badge.position.set(.142,.007,.06562);keyboard.add(badge);
  keyboard.userData.model={manufacturer:'Varmilo',model:'VA88Mac',keys:vaKeys.length,layout:'UK ISO Mac',dimensions:[.354,.033,.131]};ctx.attachWall(2,keyboard);
- for(const[character,name,x]of[['stripe','LEGO Stripe Gremlins Brickheadz',.205],['gizmo','LEGO Gizmo Gremlins Brickheadz',.330]]as const){const figure=item(createBrickheadz(character),name);figure.position.set(x,.961,-1.692);ctx.attachWall(2,figure);}
+ await ctx.checkpoint?.(root);
+ for(const[character,name,x]of[['stripe','LEGO Stripe Gremlins Brickheadz',.205],['gizmo','LEGO Gizmo Gremlins Brickheadz',.330]]as const){const figure=item(createBrickheadz(character),name);figure.position.set(x,.961,-1.692);ctx.attachWall(2,figure);await ctx.checkpoint?.(root);}
  const hubObject=item(createNestHub(),'Google Nest Hub clock display');hubObject.position.set(.455,.961,-1.655);hubObject.rotation.y=-.10;ctx.attachWall(2,hubObject);
+ await ctx.checkpoint?.(root);
  return root;
 }

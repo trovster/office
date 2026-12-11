@@ -41,7 +41,7 @@ export interface BuiltRoom {
   environment: { center: V3; intensity: number; mirror?: THREE.MeshStandardMaterial; mirrorAt?: V3; probes?: { material: THREE.MeshStandardMaterial; at: V3; excludeMaterials?: THREE.Material[]; intensity?: number }[] };
   /**
    * Viewer-only draw-call reduction (merge static meshes by material). Called once before the
-   * first render. `{ static: true }` (the viewer: nothing moves) also merges the dynamic
+   * final render, after progressive construction. `{ static: true }` also merges the dynamic
    * bodies; without it they stay separate objects.
    */
   optimize?(opts?: { static?: boolean }): { meshesBefore: number; meshesAfter: number; batches: number } | void;
@@ -62,5 +62,11 @@ export interface AOSettings {
 export interface RoomModule {
   id: string;
   label: string;
-  build(): Promise<BuiltRoom>;
+  build(options?: RoomBuildOptions): Promise<BuiltRoom>;
+}
+
+export interface RoomBuildOptions {
+  /** Awaited between assemblies so the viewer can display the partially built room. */
+  onProgress?(room: BuiltRoom, message: string): void | Promise<void>;
+  signal?: AbortSignal;
 }

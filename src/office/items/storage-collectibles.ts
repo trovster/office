@@ -249,19 +249,35 @@ function telstar(){
  return k;
 }
 
-export async function build(_ctx:BuildContext){const root=new THREE.Group();const add=(g:THREE.Object3D,u:number,y:number,d:number)=>root.add(west(g,u,y,d-.11));
+export async function build(ctx:BuildContext){const root=new THREE.Group();const add=(g:THREE.Object3D,u:number,y:number,d:number)=>root.add(west(g,u,y,d-.11));
  // Ground the stand on the scaled middle cubby shelf (.557 × .84/.925 m).
- add(createLegoGameBoy(),-.325,.5058162,.39);const wall=wallE().done('LEGO WALL-E');wall.scale.setScalar(.67);add(wall,-.072,.504,.405);add(item(createLuxoJr(),'LEGO Disney Pixar Luxo Jr'),-.38,.1755,.35);add(munny().done('White Munny vinyl figure'),-.075,.178,.34);
+ add(createLegoGameBoy(),-.325,.5058162,.39);
+ await ctx.checkpoint?.(root);
+ const wall=wallE().done('LEGO WALL-E');wall.scale.setScalar(.67);add(wall,-.072,.504,.405);
+ await ctx.checkpoint?.(root);
+ add(item(createLuxoJr(),'LEGO Disney Pixar Luxo Jr'),-.38,.1755,.35);
+ await ctx.checkpoint?.(root);
+ add(munny().done('White Munny vinyl figure'),-.075,.178,.34);
+ await ctx.checkpoint?.(root);
  const ball=new K();ball.b(material('#ae5737'),[.067,.007,.067],[0,.0035,0]);const ballMap=canvasTexture(512,256,c=>{c.fillStyle='#eac132';c.fillRect(0,0,512,256);c.fillStyle='#388dbe';c.fillRect(105,0,58,256);c.fillRect(365,0,58,256);c.fillStyle='#af4033';c.font='70px Arial';for(const [x,y]of[[32,90],[260,170]])c.fillText('★',x,y);});ball.add(new THREE.SphereGeometry(.043,28,20),new THREE.MeshStandardMaterial({map:ballMap,roughness:.53}),[0,.049,0]);add(ball.done('Luxo yellow star ball'),-.26,.178,.41);
+ await ctx.checkpoint?.(root);
  const riser=new K(),black=material('#222b2e',.63);riser.b(black,[.515,.017,.35],[0,.108,.205]);for(const x of[-.25,.25])riser.b(black,[.012,.11,.35],[x,.055,.205]);riser.b(material('#c5a16a',.65),[.492,.050,.013],[0,.076,.387]);riser.cy(black,.011,.001,[0,.095,.395],[Math.PI/2,0,0]);add(riser.done('Black and bamboo collectible display riser'),-.24,CABINET_TOP,.11);
+ await ctx.checkpoint?.(root);
  const large=delorean(1,true).done('LEGO Back to the Future DeLorean 10300');large.rotation.y=-Math.PI/2;large.rotation.z=0;large.rotation.x=0;large.position.set(-.05,.16,.18);const holder=new THREE.Group();holder.add(large);add(holder,-.24,CABINET_TOP,.11);
+ await ctx.checkpoint?.(root);
  const displaySupport=new K();displaySupport.b(black,[.23,.008,.14],[-.05,.1205,.18]);for(const x of[-.133,.033])for(const z of[.135,.225])displaySupport.b(black,[.011,.048,.012],[x,.1485,z]);for(const z of[.135,.225])displaySupport.b(black,[.20,.008,.012],[-.05,.1765,z]);add(displaySupport.done('DeLorean angled black display cradle'),-.24,CABINET_TOP,.11);
+ await ctx.checkpoint?.(root);
  const small=delorean(.46).done('LEGO DeLorean Time Machine 21103');small.rotation.y=-Math.PI/2;small.position.set(-.07,.117535,.30);const sh=new THREE.Group();sh.add(small);add(sh,-.24,CABINET_TOP,.11);
- for(const[i,character]of(['doc','marty']as const).entries())add(item(createBrickheadz(character),'LEGO BrickHeadz '+(character==='marty'?'Marty McFly':'Doc Brown')),-.106+i*.082,CABINET_TOP+.1165,.405);
+ await ctx.checkpoint?.(root);
+ for(const[i,character]of(['doc','marty']as const).entries()){add(item(createBrickheadz(character),'LEGO BrickHeadz '+(character==='marty'?'Marty McFly':'Doc Brown')),-.106+i*.082,CABINET_TOP+.1165,.405);await ctx.checkpoint?.(root);}
  const mf=new THREE.Group();for(const[character,x]of[['marty',-.015],['doc',.018]]as const){const figure=createBTTFMinifigure(character);figure.userData.physics={type:'none'};figure.position.x=x;mf.add(figure);}add(item(mf,'Back to the Future Marty and Doc minifigures'),-.45,CABINET_TOP+.1165,.44);
+ await ctx.checkpoint?.(root);
  const plaque=new K();plaque.b(material('#807c70',.56,.15),[.052,.003,.022],[0,.0015,0]);decal(plaque,.048,.019,textMap('OUTATIME','#a5a092','#353c3b',512,128),[0,.0031,0],[-Math.PI/2,0,0]);add(plaque.done('OUTATIME miniature display plaque'),-.02,CABINET_TOP+.12,.448);
+ await ctx.checkpoint?.(root);
  const lamp=telstar();add(lamp.done('Mathmos Telstar rocket lava lamp'),.105,CABINET_TOP,.33);
+ await ctx.checkpoint?.(root);
  add(item(createIPodMini(),'Silver iPod and white dock'),.070,CABINET_TOP,.44);
+ await ctx.checkpoint?.(root);
  // Rectified paper graphics retain the photographed branding. The transparent
  // front aperture reveals a separately modeled figure inside a hollow carton.
  const paper=material('#e6e3d8',.72),box=new K();box.b(paper,[.085,.11,.002],[0,.055,-.024]);
@@ -272,12 +288,14 @@ export async function build(_ctx:BuildContext){const root=new THREE.Group();cons
  box.r(vest,[.029,.031,.020],[.007,.039,.002],.003);box.sp(flesh,[.021,.020,.017],[.007,.075,.003]);box.sp(brown,[.022,.010,.018],[.007,.088,.001]);
  for(const x of[-.003,.017]){box.r(blue,[.009,.023,.009],[x,.014,.002],.001);box.sp(material('#222723',.5),[.004,.0045,.001],[x,.076,.020]);}
  box.b(paper,[.006,.024,.001],[.007,.039,.0125]);add(box.done('Marty McFly Funko Pop box'),-.09,CABINET_TOP+.12,.16);
+ await ctx.checkpoint?.(root);
  const pack=new K(),packmap=await loadMap('hot-wheels-card.webp');pack.b(paper,[.105,.15,.0006],[0,.075,-.0005]);decal(pack,.105,.15,packmap,[0,.075,0]);
  const board=material('#b94870',.4),silverDeck=material('#a8aeaa',.3,.65),wheel=material('#d4bb88',.7);pack.r(board,[.021,.088,.006],[.023,.068,.006],.009,[0,0,-.11]);
  for(const y of[.040,.094]){pack.rod(silverDeck,[.011,y,.011],[.034,y,.011],.0015);for(const x of[.010,.035])pack.cy(wheel,.004,.004,[x,y,.012],[0,0,Math.PI/2]);}
  for(const y of[.047,.088]){pack.r(material('#dedfd9',.54),[.025,.018,.014],[-.021,y,.008],.005,[0,0,-.31]);pack.b(material('#393c38'),[.016,.002,.001],[-.021,y-.003,.016]);}
  pack.r(new THREE.MeshPhysicalMaterial({color:'#edf1e9',roughness:.13,transparent:true,opacity:.06,depthWrite:false}),[.080,.115,.015],[0,.072,.013],.012);
  add(pack.done('Packaged Hot Wheels skateboard'),-.09,CABINET_TOP+.23,.15);
+ await ctx.checkpoint?.(root);
 
  return root;
 }

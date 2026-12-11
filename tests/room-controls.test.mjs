@@ -174,7 +174,7 @@ test('layout area comes from the measured polygon, with square-foot conversion',
   assert.equal(layoutMeasurements([[0, 0], [2, 0], [2, 1], [1, 1], [1, 2], [0, 2]]).area, 3);
 });
 
-test('the complete office has a clear spawn and stays collision-free across 32 walking and jumping routes', async () => {
+test('the office publishes its box before textures, prioritises furniture, then stays collision-free across 32 routes', async () => {
   // Only texture loading and 2D drawing are replaced. All authored room geometry,
   // transforms, instancing, floor bounds and collision queries run unchanged.
   const noop = () => {};
@@ -186,16 +186,52 @@ test('the complete office has a clear spawn and stays collision-free across 32 w
   }, { get: (target, key) => key in target ? target[key] : noop });
   const originalDocument = globalThis.document, originalLoader = THREE.TextureLoader.prototype.loadAsync;
   globalThis.document = { createElement: () => ({ width: 256, height: 256, getContext: () => context }) };
-  THREE.TextureLoader.prototype.loadAsync = async () => { const texture = new THREE.Texture(); texture.image = { width: 512, height: 512 }; return texture; };
+  const textureRequests = [];
+  THREE.TextureLoader.prototype.loadAsync = async url => { textureRequests.push(url); const texture = new THREE.Texture(); texture.image = { width: 512, height: 512 }; return texture; };
   try {
     const { office } = await server.ssrLoadModule('/src/office/index.ts');
-    const room = await office.build(), player = new Walker(createWalkWorld(room));
+    const first = Promise.withResolvers(), resume = Promise.withResolvers();
+    const stages = [], additions = [], seen = new Set();
+    const build = office.build({ onProgress(room, message) {
+      const names = []; let books = 0;
+      room.group.traverse(object => {
+        if (['static', 'dynamic'].includes(object.userData.physics?.type)) names.push(object.name);
+        if (object.userData.knolling?.category === 'Books') books++;
+      });
+      for (const name of names) if (!seen.has(name)) { additions.push(name); seen.add(name); }
+      stages.push({ room, message, names, books, textures: textureRequests.length });
+      if (stages.length === 1) { first.resolve(room); return resume.promise; }
+    } });
+    const boxRoom = await first.promise;
+    assert.equal(boxRoom.walls.length, 4);
+    assert.ok(boxRoom.group.getObjectByName('floor'));
+    assert.ok(boxRoom.group.getObjectByName('ceiling'));
+    assert.deepEqual(stages[0].names, []);
+    assert.equal(textureRequests.length, 0, 'the box never waits for a texture');
+    await new Promise(resolve => setImmediate(resolve));
+    assert.equal(stages.length, 1, 'construction waits for the viewer to paint');
+    assert.equal(textureRequests.length, 0);
+    resume.resolve();
+    const room = await build, player = new Walker(createWalkWorld(room));
+    assert.ok(stages.every(stage => stage.room === room), 'assemblies extend the already displayed room');
+    assert.deepEqual(additions.slice(0, 4), [
+      'Gray wingback reading chair', 'Herman Miller Aeron Chair Polished Aluminium',
+      'Secretlab MAGNUS Pro Desk', 'Oak-topped fluted credenza',
+    ]);
+    assert.equal(stages.find(stage => stage.names.includes('Oak-topped fluted credenza')).textures, 0);
+    assert.deepEqual(stages.filter(stage => stage.message === 'Adding the books…').slice(0, 19).map(stage => stage.books),
+      Array.from({ length: 19 }, (_, index) => index + 1), 'books arrive individually');
+    assert.equal(stages.at(-1).names.length, 110, 'all authored assemblies survive staged construction');
+    const controller = new AbortController(), requestsBeforeAbort = textureRequests.length;
+    await assert.rejects(office.build({ signal: controller.signal, onProgress() { controller.abort(); } }), { name: 'AbortError' });
+    assert.equal(textureRequests.length, requestsBeforeAbort, 'a cancelled build stops before loading more assets');
     assert.ok(player.spawn(new THREE.Vector3(-.35, 0, 1.05))); assertClear(player);
     for (const crouch of [false, true]) for (let heading = 0; heading < 16; heading++) {
       assert.ok(player.spawn(new THREE.Vector3(-.35, 0, 1.05))); player.jump();
       for (let frame = 0; frame < 180; frame++) { player.update(1 / 60, 1, 0, heading * Math.PI / 8, crouch); assertClear(player); }
     }
     const items = snapshotItems(room), furniture = layoutFurniture(items);
+    assert.equal(items.length, 104);
     assert.equal(furniture.length, 6);
     assert.ok(furniture.some(entry => entry.name === 'Sideboard'));
     assert.ok(furniture.some(entry => entry.name === 'Bambu Labs 3D Printer'));

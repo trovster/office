@@ -284,7 +284,7 @@ async function setView(next: View, historyMode: 'push' | 'none' = 'push') {
   stopWalking();
   if (view === 'knolling') stopKnolling();
   view = next; document.body.dataset.view = view;
-  if (historyMode === 'push') history.pushState(null, '', `#${view}`);
+  if (historyMode === 'push') history.pushState(null, '', view === 'room' ? location.pathname + location.search : `#${view}`);
   closeSettings(); detail.hidden = true; labels?.hide();
   document.querySelectorAll<HTMLButtonElement>('[data-view]').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.view === view)));
   gearHost.hidden = view !== 'gear'; knollingHost.hidden = view !== 'knolling'; layoutHost.hidden = view !== 'layout';
@@ -378,7 +378,7 @@ element<HTMLButtonElement>('settings-close').addEventListener('click', closeSett
 colophonButton.addEventListener('click', () => {
   walk?.pause();
   closeSettings(); labels?.hide();
-  colophon.showModal(); colophonButton.setAttribute('aria-expanded', 'true');
+  colophon.showModal(); colophon.focus(); colophonButton.setAttribute('aria-expanded', 'true'); // the dialog, not its close button
 });
 element<HTMLButtonElement>('colophon-close').addEventListener('click', () => colophon.close());
 colophon.addEventListener('close', () => {
@@ -428,6 +428,7 @@ async function start() {
       configureRoomRendering(renderer, scene, room);
       camera.position.fromArray(room.camera.orbit); controls.target.fromArray(room.camera.target); controls.update();
       ready = true; home(false);
+      document.documentElement.dataset.loaded = 'true'; // lifts the web-app loading screen
       document.body.dataset.ready = '1'; document.body.dataset.view = view;
       loading.classList.add('progressive');
     }
@@ -469,7 +470,8 @@ async function start() {
   bindSettings(); updateCutaway();
   pipeline.render(); renderCount++;
   const initialView = hashView();
-  if (!viewNames.has(location.hash.slice(1) as View)) history.replaceState(null, '', '#room');
+  // The room lives at the bare URL, so the home-screen web app starts at "/".
+  if (location.hash && initialView === 'room') history.replaceState(null, '', location.pathname + location.search);
   await setView(initialView, 'none');
   if (disposed) return;
   document.body.dataset.ready = '1'; document.body.dataset.items = String(items.length); document.body.dataset.view = view;
@@ -481,12 +483,14 @@ async function start() {
 }
 start().catch(error => {
   if (disposed) return;
+  document.documentElement.dataset.loaded = 'true';
   console.error('My Office could not load', error);
   loading.hidden = false; loading.classList.remove('progressive', 'done');
   element<HTMLElement>('loading-message').textContent = 'The office could not be opened.';
   loading.querySelector('.loading-spinner')?.remove();
   const retry = document.createElement('button'); retry.className = 'pill'; retry.textContent = 'Try again'; retry.addEventListener('click', () => location.reload()); loading.append(retry);
 });
+if (import.meta.env.PROD && 'serviceWorker' in navigator) void navigator.serviceWorker.register('/sw.js');
 
 import.meta.hot?.dispose(() => {
   disposed = true; buildController.abort(); navObserver.disconnect(); cancelAnimationFrame(frame); clearTimeout(settledTimer); stopOptionDrag(); controls.dispose(); labels?.dispose();

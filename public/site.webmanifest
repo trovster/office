@@ -1,0 +1,15 @@
+{
+  "name": "My Office — A Realistic 3D Render using three.js",
+  "short_name": "My Office",
+  "description": "Explore my office in 3D, discover the gear I use, and lay out every object in a knolling view.",
+  "lang": "en-GB",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#121314",
+  "theme_color": "#121314",
+  "icons": [
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}

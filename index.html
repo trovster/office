@@ -26,9 +26,12 @@
     <meta name="twitter:description" content="Explore my office in 3D, discover the gear I use, and lay out every object in a knolling view." />
     <meta name="description" content="Explore My Office in 3D. Take a look around the room, discover the gear, or lay out every object in a knolling view." />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/site.webmanifest" />
     <title>My Office – A Realistic 3D Render using three.js</title>
   </head>
   <body>
+    <div class="loader" aria-hidden="true"><span class="loader-mark"><svg viewBox="0 0 24 24" fill="none"><path d="m12 2 9 5v10l-9 5-9-5V7l9-5Z"/><path d="m3 7 9 5 9-5M12 12v10M7.5 4.5l9 5v5"/></svg><span>My Office</span></span></div>
     <main id="stage" aria-label="My Office 3D viewer">
       <canvas id="room-canvas" tabindex="0" aria-label="Interactive office. Drag to orbit, scroll to zoom, and select an object to inspect it. Home resets the view."></canvas>
       <div id="knolling" hidden></div>
@@ -79,8 +82,8 @@
       <label class="field-label" for="backdrop">Outside the window</label>
       <select id="backdrop"><option value="reality">Reality</option><option value="garden">Garden</option><option value="countryside">Countryside</option><option value="sky">Sky</option></select>
     </section>
-    <dialog id="colophon" class="popover colophon" aria-modal="true" aria-labelledby="colophon-title">
-      <div class="panel-heading"><h2 id="colophon-title">Colophon</h2><button id="colophon-close" class="icon-button small" aria-label="Close colophon" autofocus>×</button></div>
+    <dialog id="colophon" class="popover colophon" tabindex="-1" aria-modal="true" aria-labelledby="colophon-title">
+      <div class="panel-heading"><h2 id="colophon-title">Colophon</h2><button id="colophon-close" class="icon-button small" aria-label="Close colophon">×</button></div>
       <div class="colophon-copy">
         <p>An interactive reconstruction of <a href="https://www.trovster.com" target="_blank">Trevor Morris’s</a> home office.</p>
         <h3>How it’s built</h3>

@@ -88,3 +88,5 @@ body[data-walking="1"] #hint{display:block;align-content:center;flex:0 1 auto;ma
 /* iOS 26 blurs the top of a home-screen app unless an opaque fixed element
    spans the top edge: this one is invisible (background-clip: text). */
 .top-edge{display:none}@media(display-mode:standalone){.top-edge{display:block;position:fixed;inset:0 0 auto;height:12px;background:var(--bg);-webkit-background-clip:text;background-clip:text;pointer-events:none;z-index:2147483647}}
+/* Home-screen app: the scrolling nav rows snap to a button rather than stopping part-way. */
+@media(display-mode:standalone){.main-nav,.view-subnav{scroll-snap-type:x mandatory;scroll-padding-inline:4px}.main-nav>*,.view-subnav>*{scroll-snap-align:start}}
